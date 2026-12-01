@@ -1,17 +1,18 @@
 import { flushSync } from "react-dom";
-import { TransactionType } from "@/domain/value-objects";
 import {
   AccountBalanceCarousel,
   AsyncBoundary,
-  TransactionsPanel,
 } from "@/infrastructure/components";
+import { TransactionTile } from "@/infrastructure/components/transaction-tile";
+import { useTransactionActions } from "@/infrastructure/hooks";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
 import {
   useGreeting,
   useIdentityActions,
   useThemeMode,
 } from "@/infrastructure/hooks";
-import { Button, Popover, Tabs, useOverlayState } from "@heroui/react";
+import { Button, Popover, useOverlayState } from "@heroui/react";
 import { useMutation } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -19,15 +20,7 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import {
-  Ellipsis,
-  LogOut,
-  Monitor,
-  Moon,
-  Shapes,
-  Sun,
-  WalletCards,
-} from "lucide-react";
+import { LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/dashboard")({
@@ -38,11 +31,6 @@ export const Route = createFileRoute("/dashboard")({
   },
   component: RouteComponent,
 });
-
-type TransactionTab = {
-  name: string;
-  query?: Parameters<typeof TransactionsPanel>[0]["query"];
-};
 
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
@@ -65,12 +53,6 @@ function RouteComponent() {
   const [selectedAccountId, setSelectedAccountId] = useState<
     string | undefined
   >();
-
-  const transactionTabs: TransactionTab[] = [
-    { name: "all" },
-    { name: "income", query: { type: TransactionType.Income } },
-    { name: "expense", query: { type: TransactionType.Expense } },
-  ];
 
   const onSignOut = async () => {
     popoverState.close();
@@ -155,7 +137,12 @@ function RouteComponent() {
           </div>
           <div className="flex justify-between gap-3">
             <Popover>
-              <Button className="w-full font-semibold">View insights</Button>
+              <Button
+                variant="ghost"
+                className="bg-default w-full font-semibold"
+              >
+                View insights
+              </Button>
               <Popover.Content placement="right" className="max-w-48">
                 <Popover.Dialog className="p-2 px-3">
                   <Popover.Arrow />
@@ -165,80 +152,53 @@ function RouteComponent() {
             </Popover>
             <Link
               to="/transactions/new"
-              className="button button--secondary w-full font-semibold"
+              className="button button--primary w-full font-semibold"
             >
-              Add transaction
+              Record
             </Link>
           </div>
         </div>
         <div className="flex flex-1 flex-col space-y-3 lg:min-h-[70vh]">
           <p className="font-heading shrink text-sm font-medium">
-            Recent transactions
+            Recent activity
           </p>
-          <Tabs className="flex flex-1 flex-col">
-            <div className="flex shrink items-center">
-              <div className="grow">
-                <Tabs.ListContainer className="bg-default w-max">
-                  <Tabs.List className="**:data-[slot=tabs-indicator]:bg-accent **:data-[slot=tabs-tab]:data-[selected=true]:text-accent-foreground">
-                    {transactionTabs.map((item) => (
-                      <Tabs.Tab
-                        className="capitalize"
-                        key={item.name}
-                        id={item.name}
-                      >
-                        {item.name}
-                        <Tabs.Indicator />
-                      </Tabs.Tab>
-                    ))}
-                  </Tabs.List>
-                </Tabs.ListContainer>
-              </div>
-              <Popover
-                isOpen={popoverState.isOpen}
-                onOpenChange={popoverState.setOpen}
-              >
-                <Button isIconOnly size="sm" variant="secondary">
-                  <Ellipsis className="h-[1.5em] w-[1.5em]" />
-                </Button>
-                <Popover.Content placement="left" className="max-w-48">
-                  <Popover.Dialog className="p-1">
-                    <Popover.Arrow />
-                    <Link
-                      to="/accounts"
-                      className="button button--ghost w-full justify-start gap-3"
-                    >
-                      <WalletCards />
-                      Manage accounts
-                    </Link>
-                    <Link
-                      to="/categories"
-                      className="button button--ghost w-full justify-start gap-3"
-                    >
-                      <Shapes />
-                      Manage categories
-                    </Link>
-                  </Popover.Dialog>
-                </Popover.Content>
-              </Popover>
-            </div>
-            <div className="relative flex-1">
-              <div className="absolute inset-0">
-                <AsyncBoundary>
-                  {transactionTabs.map((item) => {
-                    return (
-                      <TransactionsPanel
-                        query={{ ...item.query, accountId: selectedAccountId }}
-                        key={`TabPanel-${item.name}`}
-                        id={item.name}
-                      />
-                    );
-                  })}
-                </AsyncBoundary>
-              </div>
-            </div>
-          </Tabs>
+          <AsyncBoundary>
+            <RecentActivityPreview accountId={selectedAccountId} />
+          </AsyncBoundary>
         </div>
       </div>
     </>
+  );
+}
+
+function RecentActivityPreview(props: { accountId?: string }) {
+  const { findTransactionsInfinite } = useTransactionActions();
+  const { data } = useSuspenseInfiniteQuery(
+    findTransactionsInfinite(
+      props.accountId ? { accountId: props.accountId } : undefined,
+    ),
+  );
+  const transactions = data.pages.flatMap((page) => page.items).slice(0, 5);
+  if (transactions.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 py-8">
+        <p className="text-muted text-sm">No activity yet</p>
+        <p className="text-muted text-center text-xs">
+          Your transactions will appear here.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      {transactions.map((transaction) => (
+        <TransactionTile
+          key={transaction.id}
+          transaction={transaction}
+          onEdit={() => {}}
+          onDelete={() => {}}
+        />
+      ))}
+    </div>
   );
 }

@@ -20,7 +20,7 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import isEqual from "lodash/isEqual";
-import { ArrowLeft, ArrowLeftRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -242,39 +242,7 @@ function RouteComponent() {
           </form.AppField>
 
           <div className="border-default rounded-2xl border p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold tracking-wide">
-                Money out of
-              </p>
-              <form.Subscribe
-                selector={(state) => ({
-                  from: state.values.fromAccountId as string,
-                  toLegs: state.values.toLegs as FormValues["toLegs"],
-                })}
-              >
-                {({ from, toLegs }) => (
-                  <button
-                    type="button"
-                    aria-label="Swap direction"
-                    disabled={
-                      !from || toLegs.length !== 1 || !toLegs[0]?.accountId
-                    }
-                    onClick={() => {
-                      const toId = toLegs[0]?.accountId ?? "";
-                      const toAmount = toLegs[0]?.amount ?? "";
-                      form.setFieldValue("fromAccountId", toId);
-                      form.setFieldValue("toLegs", [
-                        { accountId: from, amount: toAmount },
-                      ]);
-                    }}
-                    className="text-muted flex min-h-[44px] items-center gap-1 px-2 text-xs font-semibold disabled:opacity-30"
-                  >
-                    <ArrowLeftRight className="size-4" />
-                    Swap
-                  </button>
-                )}
-              </form.Subscribe>
-            </div>
+            <p className="text-xs font-semibold tracking-wide">Money out of</p>
             <form.AppField name="fromAccountId">
               {(field) => {
                 const { isInvalid, errorMessage } = getFieldError(field);

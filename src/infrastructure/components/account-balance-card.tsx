@@ -17,7 +17,7 @@ export const AccountBalanceCard = (props: AccountBalanceCardProps) => {
   });
 
   return (
-    <div className="bg-default flex h-full w-full flex-col justify-center gap-y-1 rounded-3xl px-5">
+    <div className="bg-default flex h-full w-full flex-col justify-center gap-y-1 rounded-lg px-5">
       <div className="flex items-center justify-between">
         <p className="text-muted text-xs">{props.name}</p>
         <div className="flex items-center gap-2">
