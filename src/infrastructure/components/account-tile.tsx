@@ -1,6 +1,7 @@
 import type { Account } from "@/domain/entities";
 import { Button, Popover, useOverlayState } from "@heroui/react";
 import { Archive, Ellipsis, Pencil } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 interface AccountTileProps {
   account: Account;
@@ -10,26 +11,41 @@ interface AccountTileProps {
 
 export const AccountTile = (props: AccountTileProps) => {
   const popoverState = useOverlayState();
-  const formattedDate = new Date(props.account.createdAt).toLocaleDateString(
-    "en-US",
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    },
-  );
+  const getType = (name: string) => {
+    const lower = name.toLowerCase();
+    if (lower === "cash") return "asset";
+    if (lower === "salary") return "income";
+    if (lower === "groceries" || lower === "transport") return "expense";
+    return "asset";
+  };
+  const type = getType(props.account.name);
+  const balance = Number(props.account.balance).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   return (
-    <div className="flex items-center justify-between gap-8 rounded-3xl px-4 py-1">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="hover:bg-default/50 flex items-center justify-between gap-4 rounded-lg px-4 py-3">
+      <Link
+        to="/accounts/$accountId"
+        params={{ accountId: props.account.id }}
+        className="flex min-w-0 flex-1 items-center justify-between gap-4"
+      >
         <p className="truncate font-medium">{props.account.name}</p>
-        <p className="font-heading text-muted shrink text-xs">
-          {formattedDate}
-        </p>
-      </div>
+        <span className="flex items-baseline gap-1.5">
+          <span className="font-heading text-sm font-semibold">₱{balance}</span>
+          <span className="text-muted text-xs">{type}</span>
+        </span>
+      </Link>
 
       <Popover isOpen={popoverState.isOpen} onOpenChange={popoverState.setOpen}>
-        <Button className="shrink" isIconOnly size="sm" variant="secondary">
+        <Button
+          className="shrink"
+          isIconOnly
+          size="sm"
+          variant="secondary"
+          onClick={(e) => e.stopPropagation()}
+        >
           <Ellipsis className="h-[1.5em] w-[1.5em]" />
         </Button>
         <Popover.Content placement="left" className="max-w-40">
