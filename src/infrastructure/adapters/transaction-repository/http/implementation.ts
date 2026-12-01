@@ -9,12 +9,16 @@ import type {
 } from "./dto";
 import type { Transaction } from "@/domain/entities";
 import {
+  type CreatedTransactionSummary,
+  type CreateTransactionInput,
+  type TransactionDisplayKind,
   type TransactionPage,
   type TransactionQuery,
   type TransactionRepository,
   TransactionConflictError,
   TransactionLockedError,
   TransactionNotFoundError,
+  TransactionValidationError,
 } from "@/application/ports/transaction-repository";
 import { toTransaction, transactionTypeToServer } from "./mapper";
 
@@ -39,34 +43,49 @@ export class HttpTransactionRepository implements TransactionRepository {
   }
 
   public async create(
-    amount: string,
-    accountId: string,
-    categoryId: string,
-    description: string,
-    occurredAt: Date,
-    idempotencyKey: string,
-  ): Promise<string> {
+    input: CreateTransactionInput,
+  ): Promise<CreatedTransactionSummary> {
     try {
       const response = await this.httpClient.post<CreateResponse>(
         "/transactions",
         {
-          amount,
-          account_id: accountId,
-          category_id: categoryId,
-          description,
-          occurred_at: occurredAt.toISOString(),
+          description: input.description,
+          occurred_at: input.occurredAt,
+          postings: input.postings.map((posting) => ({
+            account_id: posting.accountId,
+            amount: posting.amount,
+          })),
         } satisfies CreateRequest,
         {
           headers: {
-            "Idempotency-Key": idempotencyKey,
+            "Idempotency-Key": input.idempotencyKey,
           },
         },
       );
 
-      return response.data.id;
+      return {
+        id: response.data.id,
+        description: response.data.description,
+        occurredAt: response.data.occurred_at,
+        displayAmount: response.data.display_amount,
+        displayAccountId: response.data.display_account_id,
+        displayKind: response.data.display_kind as TransactionDisplayKind,
+        displayAccountCount: response.data.display_account_count,
+      };
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         this.handle409(error);
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        const data = error.response.data as {
+          message?: string;
+          field?: string;
+        };
+        throw new TransactionValidationError(
+          data.message ?? "Invalid transaction",
+          data.field,
+          { cause: error },
+        );
       }
 
       throw error;

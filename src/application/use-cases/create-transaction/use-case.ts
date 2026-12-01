@@ -16,13 +16,11 @@ export class CreateTransaction implements UseCase<
   public async execute(
     request: CreateTransactionRequest,
   ): Promise<CreateTransactionResponse> {
-    return await this.repository.create(
-      request.amount,
-      request.accountId,
-      request.categoryId,
-      request.description,
-      request.occurredAt,
-      request.idempotencyKey,
-    );
+    return await this.repository.create({
+      description: request.description,
+      occurredAt: request.occurredAt,
+      postings: request.postings,
+      idempotencyKey: request.idempotencyKey,
+    });
   }
 }

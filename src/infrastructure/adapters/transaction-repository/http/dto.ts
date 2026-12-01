@@ -1,13 +1,22 @@
-export interface CreateRequest {
-  amount: string;
+export interface TransactionPostingDTO {
   account_id: string;
-  category_id: string;
+  amount: string;
+}
+
+export interface CreateRequest {
   description: string;
   occurred_at: string;
+  postings: TransactionPostingDTO[];
 }
 
 export interface CreateResponse {
   id: string;
+  description: string;
+  occurred_at: string;
+  display_amount: string;
+  display_account_id: string;
+  display_kind: string;
+  display_account_count: number;
 }
 
 export interface FindItem {

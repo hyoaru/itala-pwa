@@ -10,11 +10,22 @@ import { mockAccounts } from "./seed";
 
 export class MockAccountRepository implements AccountRepository {
   private accounts: Account[];
+  private types: Map<string, string>;
   private nextId: number;
 
   public constructor() {
     this.accounts = mockAccounts();
+    this.types = new Map([
+      ["mock-cash", "asset"],
+      ["mock-groceries", "expense"],
+      ["mock-transport", "expense"],
+      ["mock-salary", "income"],
+    ]);
     this.nextId = 1;
+  }
+
+  public getAccountType(id: string): string | undefined {
+    return this.types.get(id);
   }
 
   public async create(name: string): Promise<string> {
@@ -25,6 +36,7 @@ export class MockAccountRepository implements AccountRepository {
 
     const id = `mock-account-${this.nextId++}`;
     const now = new Date();
+    this.types.set(id, "asset");
     this.accounts.push(
       new Account({
         id,
@@ -67,5 +79,6 @@ export class MockAccountRepository implements AccountRepository {
   public async delete(id: string): Promise<void> {
     const account = await this.findOne(id);
     this.accounts.splice(this.accounts.indexOf(account), 1);
+    this.types.delete(id);
   }
 }

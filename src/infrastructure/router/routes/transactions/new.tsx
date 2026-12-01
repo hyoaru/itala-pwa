@@ -1,38 +1,30 @@
 import {
+  TransactionValidationError,
   TransactionLockedError,
   TransactionRepositoryError,
 } from "@/application/ports/transaction-repository";
-import { TransactionType } from "@/domain/value-objects";
-import {
-  AccountSelect,
-  CategorySelect,
-  NewAccountModal,
-  NewCategoryModal,
-} from "@/infrastructure/components";
+import { AccountSelect, NewAccountModal } from "@/infrastructure/components";
 import { AsyncBoundary } from "@/infrastructure/components/ui/async-boundary";
 import { getFieldError } from "@/infrastructure/forms";
+import {
+  formatMinor,
+  signedMinor,
+  toMinor,
+} from "@/infrastructure/forms/money";
 import { useTransactionActions } from "@/infrastructure/hooks";
 import {
   Button,
-  Calendar,
-  DateField,
-  DatePicker,
   Form,
   InputGroup,
-  Label,
-  NumberField,
   TextField,
-  TimeField,
   toast,
-  ToggleButton,
   useOverlayState,
 } from "@heroui/react";
-import { CalendarDateTime, Time } from "@internationalized/date";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import isEqual from "lodash/isEqual";
-import { ArrowLeft, CalendarDays, Pilcrow } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -47,25 +39,34 @@ export const Route = createFileRoute("/transactions/new")({
 
 const { fieldContext, formContext } = createFormHookContexts();
 
-const nowAsCalendarDateTime = () => {
+const amountSchema = z
+  .string()
+  .regex(/^\d+(\.\d{1,2})?$/, "Enter an amount like 250 or 250.00")
+  .refine((value) => parseFloat(value) > 0, "Amount must be over ₱0.00");
+
+const todayLocal = (): string => {
   const now = new Date();
-  return new CalendarDateTime(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    now.getDate(),
-    now.getHours(),
-    now.getMinutes(),
-  );
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 };
+
+const postingSchema = z.object({
+  accountId: z.string().min(1, "Choose an account"),
+  direction: z.enum(["out", "in"]),
+  amount: amountSchema,
+});
+
+const formSchema = z.object({
+  description: z.string().nonempty("Add a short description").max(60),
+  occurredAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date"),
+  postings: z.array(postingSchema).min(2).max(32),
+});
 
 const { useAppForm } = createFormHook({
   fieldComponents: {
     TextField,
-    CategorySelect,
     AccountSelect,
-    ToggleButton,
-    NumberField,
-    DatePicker,
   },
   formComponents: {
     Button,
@@ -74,11 +75,21 @@ const { useAppForm } = createFormHook({
   formContext,
 });
 
+type FormValues = z.infer<typeof formSchema>;
+
+const emptyLeg = (direction: "out" | "in") => ({
+  accountId: "",
+  direction,
+  amount: "",
+});
+
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
-  const [isCategorySelectOpen, setIsCategorySelectOpen] = useState(false);
-  const [isAccountSelectOpen, setIsAccountSelectOpen] = useState(false);
-  const createCategoryModalState = useOverlayState();
+  const [accountSelectOpen, setAccountSelectOpen] = useState<
+    Record<number, boolean>
+  >({});
+  const [pendingLegIndex, setPendingLegIndex] = useState(0);
+  const [lastEditedLeg, setLastEditedLeg] = useState(0);
   const createAccountModalState = useOverlayState();
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const { createTransaction } = useTransactionActions();
@@ -88,23 +99,11 @@ function RouteComponent() {
 
   const form = useAppForm({
     defaultValues: {
-      amount: 0,
-      transactionType: TransactionType.Expense as TransactionType,
       description: "",
-      occurredAt: nowAsCalendarDateTime(),
-      categoryId: "",
-      accountId: "",
-    },
-    validators: {
-      onChange: z.object({
-        amount: z.number().min(0),
-        transactionType: z.enum(TransactionType),
-        description: z.string().nonempty().max(60),
-        occurredAt: z.instanceof(CalendarDateTime),
-        categoryId: z.string().nonempty(),
-        accountId: z.string().nonempty(),
-      }),
-    },
+      occurredAt: todayLocal(),
+      postings: [emptyLeg("out"), emptyLeg("in")],
+    } as FormValues,
+    validators: { onChange: formSchema },
     onSubmit: async ({ value }) => {
       if (failedMutationSnapshot && !isEqual(value, failedMutationSnapshot)) {
         setIdempotencyKey(null);
@@ -115,23 +114,17 @@ function RouteComponent() {
 
       try {
         await createTransactionMutation.mutateAsync({
-          amount: String(value.amount),
-          accountId: value.accountId,
-          categoryId: value.categoryId,
           description: value.description,
-          occurredAt: new Date(
-            value.occurredAt.year,
-            value.occurredAt.month - 1,
-            value.occurredAt.day,
-            value.occurredAt.hour,
-            value.occurredAt.minute,
-          ),
+          occurredAt: value.occurredAt,
+          postings: value.postings.map((leg) => ({
+            accountId: leg.accountId,
+            amount: leg.direction === "out" ? `-${leg.amount}` : leg.amount,
+          })),
           idempotencyKey: key,
         });
 
         setIdempotencyKey(null);
-        form.resetField("amount");
-        form.resetField("description");
+        form.reset();
         toast("Transaction saved", { variant: "success" });
       } catch (error) {
         setFailedMutationSnapshot(value);
@@ -139,14 +132,14 @@ function RouteComponent() {
           toast("Operation in progress, please try again", {
             variant: "warning",
           });
+        } else if (error instanceof TransactionValidationError) {
+          toast(error.message, { variant: "danger" });
         } else if (error instanceof TransactionRepositoryError) {
           toast(`An unexpected error has occured: ${error.message}`, {
             variant: "danger",
           });
         } else {
-          toast("An unexpected error has occured", {
-            variant: "danger",
-          });
+          toast("An unexpected error has occured", { variant: "danger" });
         }
       }
     },
@@ -155,293 +148,380 @@ function RouteComponent() {
   return (
     <>
       <Form
-        className="mx-auto h-full w-full max-w-xl"
+        className="mx-auto flex h-full w-full max-w-xl flex-col"
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit(e);
         }}
       >
-        <div className="flex w-full items-center justify-between">
+        <div className="flex w-full shrink-0 items-center justify-between pb-2">
           <Link
             to="/dashboard"
             className="button button--icon button--secondary"
+            aria-label="Back to dashboard"
           >
             <ArrowLeft className="" />
           </Link>
-          <form.AppField name="transactionType">
-            {(field) => (
-              <field.ToggleButton
-                id={field.name}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const next =
-                    field.state.value == TransactionType.Income
-                      ? TransactionType.Expense
-                      : TransactionType.Income;
-                  field.handleChange(next);
-                  field.form.resetField("categoryId");
-                }}
-                className="data-[selected=true]:text-foreground button--secondary text-sm font-semibold uppercase"
-              >
-                {field.state.value}
-              </field.ToggleButton>
-            )}
-          </form.AppField>
+          <p className="text-sm font-semibold">Record transaction</p>
+          <span className="w-10" />
         </div>
-        <div className="w-full space-y-3">
-          <div className="space-y-1 rounded-3xl p-5 text-center">
-            <form.Subscribe selector={(state) => state.values.transactionType}>
-              {(transactionType) => (
-                <p className="text-muted text-sm">
-                  {transactionType === TransactionType.Income
-                    ? "How much did you receive?"
-                    : "How much did you spend?"}
-                </p>
-              )}
-            </form.Subscribe>
-            <form.AppField name="amount">
-              {(field) => {
-                const { isInvalid } = getFieldError(field);
-                return (
-                  <field.NumberField
-                    minValue={0}
-                    maxValue={1000000}
-                    variant="secondary"
-                    isInvalid={isInvalid}
-                    className="font-heading selection:bg-default m-0 p-0 font-semibold selection:text-inherit"
-                    fullWidth
-                    formatOptions={{
-                      currency: "PHP",
-                      currencySign: "standard",
-                      style: "currency",
-                    }}
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(value) => field.handleChange(value)}
-                    onFocus={(e) => {
-                      const input = e.currentTarget as HTMLInputElement;
-                      input.select();
-                    }}
-                  >
-                    <NumberField.Input className="m-0 p-0 text-center text-4xl" />
-                  </field.NumberField>
-                );
-              }}
-            </form.AppField>
-          </div>
 
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto py-3">
           <form.AppField name="description">
             {(field) => {
-              const { isInvalid } = getFieldError(field);
+              const { isInvalid, errorMessage } = getFieldError(field);
               return (
-                <field.TextField
-                  isInvalid={isInvalid}
-                  variant="secondary"
-                  fullWidth
-                >
-                  <InputGroup className="">
-                    <InputGroup.Prefix className="">
-                      <Pilcrow className="h-[1.2em] w-[1.2em]" />
-                    </InputGroup.Prefix>
-                    <InputGroup.Input
-                      placeholder="What is this transaction for?"
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                    />
-                  </InputGroup>
-                </field.TextField>
+                <div>
+                  <label
+                    htmlFor={field.name}
+                    className="mb-1 block text-xs font-medium"
+                  >
+                    Description
+                  </label>
+                  <field.TextField
+                    isInvalid={isInvalid}
+                    variant="secondary"
+                    fullWidth
+                  >
+                    <InputGroup>
+                      <InputGroup.Input
+                        placeholder="What is this transaction for?"
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </InputGroup>
+                  </field.TextField>
+                  {errorMessage && (
+                    <p className="text-danger mt-1 text-xs">{errorMessage}</p>
+                  )}
+                </div>
               );
             }}
           </form.AppField>
 
           <form.AppField name="occurredAt">
             {(field) => {
-              const { isInvalid } = getFieldError(field);
+              const { isInvalid, errorMessage } = getFieldError(field);
               return (
-                <field.DatePicker
-                  className="w-full"
-                  isInvalid={isInvalid}
-                  granularity="minute"
-                  onChange={(value) =>
-                    field.handleChange(value as CalendarDateTime)
-                  }
-                  id={field.name}
-                  name={field.name}
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                >
-                  {(values) => (
-                    <>
-                      <div className="relative w-full">
-                        <DateField.Group
-                          className="px-3"
-                          variant="secondary"
-                          fullWidth
-                        >
-                          <div className=" ">
-                            <CalendarDays className="text-muted h-[1.2em] w-[1.2em]" />
-                          </div>
-
-                          <DateField.Input>
-                            {(segment) => (
-                              <DateField.Segment segment={segment} />
-                            )}
-                          </DateField.Input>
-                        </DateField.Group>
-                        <DatePicker.Trigger className="absolute inset-0 h-full w-full cursor-pointer"></DatePicker.Trigger>
-                      </div>
-                      <DatePicker.Popover className="flex flex-col gap-3">
-                        <Calendar aria-label="Event date">
-                          <Calendar.Header>
-                            <Calendar.YearPickerTrigger>
-                              <Calendar.YearPickerTriggerHeading />
-                              <Calendar.YearPickerTriggerIndicator />
-                            </Calendar.YearPickerTrigger>
-                            <Calendar.NavButton slot="previous" />
-                            <Calendar.NavButton slot="next" />
-                          </Calendar.Header>
-                          <Calendar.Grid>
-                            <Calendar.GridHeader>
-                              {(day) => (
-                                <Calendar.HeaderCell>{day}</Calendar.HeaderCell>
-                              )}
-                            </Calendar.GridHeader>
-                            <Calendar.GridBody>
-                              {(date) => <Calendar.Cell date={date} />}
-                            </Calendar.GridBody>
-                          </Calendar.Grid>
-                          <Calendar.YearPickerGrid>
-                            <Calendar.YearPickerGridBody>
-                              {({ year }) => (
-                                <Calendar.YearPickerCell year={year} />
-                              )}
-                            </Calendar.YearPickerGridBody>
-                          </Calendar.YearPickerGrid>
-                        </Calendar>
-                        <div className="flex items-center justify-between">
-                          <Label>Time</Label>
-                          <TimeField
-                            hourCycle={24}
-                            hideTimeZone={true}
-                            shouldForceLeadingZeros={true}
-                            granularity={"minute"}
-                            value={values.state.timeValue ?? new Time(0, 0)}
-                            onChange={(time) => {
-                              if (time) values.state.setTimeValue(time);
-                            }}
-                          >
-                            <TimeField.Group variant="secondary">
-                              <TimeField.Input>
-                                {(segment) => (
-                                  <TimeField.Segment segment={segment} />
-                                )}
-                              </TimeField.Input>
-                            </TimeField.Group>
-                          </TimeField>
-                        </div>
-                      </DatePicker.Popover>
-                    </>
-                  )}
-                </field.DatePicker>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppField name="categoryId">
-            {(field) => {
-              const { isInvalid } = getFieldError(field);
-              return (
-                <AsyncBoundary classNames={{ base: "h-9", icon: "size-6" }}>
-                  <form.Subscribe
-                    selector={(state) => state.values.transactionType}
+                <div>
+                  <label
+                    htmlFor={field.name}
+                    className="mb-1 block text-xs font-medium"
                   >
-                    {(transactionType) => (
-                      <field.CategorySelect
-                        isInvalid={isInvalid}
-                        variant="secondary"
-                        placeholder="Choose a category"
-                        fullWidth
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(value) =>
-                          field.handleChange(value as string)
-                        }
-                        isOpen={isCategorySelectOpen}
-                        onOpenChange={setIsCategorySelectOpen}
-                        transactionType={transactionType}
-                        onCreateCategory={() => {
-                          setIsCategorySelectOpen(false);
-                          createCategoryModalState.open();
-                        }}
-                      />
-                    )}
-                  </form.Subscribe>
-                </AsyncBoundary>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppField name="accountId">
-            {(field) => {
-              const { isInvalid } = getFieldError(field);
-              return (
-                <AsyncBoundary classNames={{ base: "h-9", icon: "size-6" }}>
-                  <field.AccountSelect
-                    isInvalid={isInvalid}
-                    variant="secondary"
-                    placeholder="Choose an account"
-                    fullWidth
+                    Date
+                  </label>
+                  <input
+                    type="date"
                     id={field.name}
                     name={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(value) => field.handleChange(value as string)}
-                    isOpen={isAccountSelectOpen}
-                    onOpenChange={setIsAccountSelectOpen}
-                    onCreateAccount={() => {
-                      setIsAccountSelectOpen(false);
-                      createAccountModalState.open();
-                    }}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                    className="border-default bg-secondary field-sizing-content min-h-[44px] w-full rounded-lg border px-3 text-sm"
                   />
-                </AsyncBoundary>
+                  {errorMessage && (
+                    <p className="text-danger mt-1 text-xs">{errorMessage}</p>
+                  )}
+                </div>
               );
             }}
           </form.AppField>
 
-          <form.AppForm>
-            <form.Button
-              type="submit"
-              className="w-full"
-              isDisabled={createTransactionMutation.isPending}
-            >
-              Save transaction
-            </form.Button>
-          </form.AppForm>
+          <form.Field name="postings" mode="array">
+            {(legsField) => (
+              <div>
+                <p className="mb-1 text-xs font-medium">
+                  Split it up — money out must equal money in
+                </p>
+                {legsField.state.value.map((_, index) => (
+                  <div
+                    key={index}
+                    className="border-default mb-2 rounded-2xl border p-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold tracking-wide">
+                        Part {index + 1}
+                      </p>
+                      {legsField.state.value.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            legsField.removeValue(index);
+                            setLastEditedLeg(0);
+                          }}
+                          className="text-muted min-h-[44px] px-2 text-xs"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <form.Field name={`postings[${index}].accountId`}>
+                      {(accountField) => {
+                        const { isInvalid, errorMessage } =
+                          getFieldError(accountField);
+                        return (
+                          <div className="mt-2">
+                            <label
+                              htmlFor={accountField.name}
+                              className="mb-1 block text-xs"
+                            >
+                              Account
+                            </label>
+                            <AsyncBoundary>
+                              <AccountSelect
+                                id={accountField.name}
+                                isInvalid={isInvalid}
+                                value={accountField.state.value}
+                                onBlur={accountField.handleBlur}
+                                onChange={(value) => {
+                                  accountField.handleChange(value as string);
+                                  setLastEditedLeg(index);
+                                }}
+                                isOpen={!!accountSelectOpen[index]}
+                                onOpenChange={(open) => {
+                                  setAccountSelectOpen((prev) => ({
+                                    ...prev,
+                                    [index]: open,
+                                  }));
+                                }}
+                                onCreateAccount={() => {
+                                  setAccountSelectOpen((prev) => ({
+                                    ...prev,
+                                    [index]: false,
+                                  }));
+                                  setPendingLegIndex(index);
+                                  createAccountModalState.open();
+                                }}
+                              />
+                            </AsyncBoundary>
+                            {errorMessage && (
+                              <p className="text-danger mt-1 text-xs">
+                                {errorMessage}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      }}
+                    </form.Field>
+
+                    <form.Field name={`postings[${index}].direction`}>
+                      {(directionField) => (
+                        <div className="mt-2">
+                          <span
+                            id={`${directionField.name}-label`}
+                            className="mb-1 block text-xs"
+                          >
+                            Direction
+                          </span>
+                          <div
+                            role="group"
+                            aria-labelledby={`${directionField.name}-label`}
+                            className="bg-default flex gap-1 rounded-xl p-1"
+                          >
+                            {(
+                              [
+                                ["out", "Money out"],
+                                ["in", "Money in"],
+                              ] as const
+                            ).map(([value, label]) => (
+                              <button
+                                key={value}
+                                type="button"
+                                aria-pressed={
+                                  directionField.state.value === value
+                                }
+                                onClick={() => {
+                                  directionField.handleChange(value);
+                                  setLastEditedLeg(index);
+                                }}
+                                className={`min-h-[44px] flex-1 rounded-lg text-xs font-semibold ${
+                                  directionField.state.value === value
+                                    ? "bg-background text-foreground shadow-sm"
+                                    : "text-muted"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </form.Field>
+
+                    <form.Field name={`postings[${index}].amount`}>
+                      {(amountField) => {
+                        const { isInvalid, errorMessage } =
+                          getFieldError(amountField);
+                        return (
+                          <div className="mt-2">
+                            <label
+                              htmlFor={amountField.name}
+                              className="mb-1 block text-xs"
+                            >
+                              Amount (always positive)
+                            </label>
+                            <TextField
+                              isInvalid={isInvalid}
+                              variant="secondary"
+                              fullWidth
+                            >
+                              <InputGroup>
+                                <InputGroup.Prefix className="">
+                                  ₱
+                                </InputGroup.Prefix>
+                                <InputGroup.Input
+                                  placeholder="0.00"
+                                  inputMode="decimal"
+                                  id={amountField.name}
+                                  name={amountField.name}
+                                  value={amountField.state.value}
+                                  onBlur={amountField.handleBlur}
+                                  onChange={(e) => {
+                                    amountField.handleChange(e.target.value);
+                                    setLastEditedLeg(index);
+                                  }}
+                                />
+                              </InputGroup>
+                            </TextField>
+                            {errorMessage ? (
+                              <p className="text-danger mt-1 text-xs">
+                                {errorMessage}
+                              </p>
+                            ) : (
+                              <form.Subscribe
+                                selector={(state) =>
+                                  state.values
+                                    .postings as FormValues["postings"]
+                                }
+                              >
+                                {(postings) => {
+                                  try {
+                                    const total = postings.reduce(
+                                      (sum, leg) =>
+                                        sum +
+                                        signedMinor(
+                                          leg.direction,
+                                          leg.amount || "0",
+                                        ),
+                                      0n,
+                                    );
+                                    if (
+                                      postings.some(
+                                        (leg) =>
+                                          !leg.amount ||
+                                          toMinor(leg.amount) === 0n,
+                                      )
+                                    )
+                                      return null;
+                                    if (total === 0n) return null;
+                                    if (index !== lastEditedLeg) return null;
+                                    return (
+                                      <p className="text-danger mt-1 text-xs">
+                                        Adjust this part by {formatMinor(total)}{" "}
+                                        to balance
+                                      </p>
+                                    );
+                                  } catch {
+                                    return null;
+                                  }
+                                }}
+                              </form.Subscribe>
+                            )}
+                          </div>
+                        );
+                      }}
+                    </form.Field>
+                  </div>
+                ))}
+
+                {legsField.state.value.length < 32 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      legsField.pushValue(
+                        emptyLeg(
+                          legsField.state.value.length === 0 ? "out" : "in",
+                        ),
+                      )
+                    }
+                    className="text-muted min-h-[44px] w-full text-center text-sm font-semibold"
+                  >
+                    + add another account
+                  </button>
+                )}
+              </div>
+            )}
+          </form.Field>
+        </div>
+
+        <div className="bg-background sticky bottom-0 shrink-0 pt-2">
+          <form.Subscribe
+            selector={(state) => ({
+              postings: state.values.postings as FormValues["postings"],
+              isValid: state.isValid,
+            })}
+          >
+            {({ postings, isValid }) => {
+              let total = 0n;
+              let hasBlank = false;
+              try {
+                for (const leg of postings) {
+                  if (!leg.amount || toMinor(leg.amount) === 0n) {
+                    hasBlank = true;
+                    break;
+                  }
+                  total += signedMinor(leg.direction, leg.amount);
+                }
+              } catch {
+                hasBlank = true;
+              }
+              const ready = isValid && !hasBlank && total === 0n;
+              return (
+                <>
+                  <p
+                    role="status"
+                    className={`rounded-xl px-3 py-2 text-center text-xs font-semibold ${
+                      ready
+                        ? "text-foreground bg-[#f2f9c8]"
+                        : "border-default text-muted border border-dashed bg-transparent"
+                    }`}
+                  >
+                    {hasBlank
+                      ? "Each part needs an amount over ₱0.00"
+                      : ready
+                        ? `Sums to ₱0.00 — ready (${postings.length} parts)`
+                        : `Sums to ${formatMinor(total)} — off by ${formatMinor(total)}`}
+                  </p>
+                  <form.AppForm>
+                    <form.Button
+                      type="submit"
+                      className="mt-2 min-h-[44px] w-full"
+                      isDisabled={!ready || createTransactionMutation.isPending}
+                    >
+                      Save transaction
+                    </form.Button>
+                  </form.AppForm>
+                </>
+              );
+            }}
+          </form.Subscribe>
+          <p className="text-muted mt-1 text-center text-xs">
+            Safe to retry — tapping Save twice won’t duplicate this.
+          </p>
         </div>
       </Form>
-
-      <form.Subscribe selector={(state) => state.values.transactionType}>
-        {(transactionType) => (
-          <NewCategoryModal
-            isOpen={createCategoryModalState.isOpen}
-            onOpenChange={createCategoryModalState.setOpen}
-            defaultValues={{ transactionType: transactionType }}
-            onCreate={(id) => form.setFieldValue("categoryId", id)}
-          />
-        )}
-      </form.Subscribe>
 
       <NewAccountModal
         isOpen={createAccountModalState.isOpen}
         onOpenChange={createAccountModalState.setOpen}
-        onCreate={(id) => form.setFieldValue("accountId", id)}
+        onCreate={(id) =>
+          form.setFieldValue(`postings[${pendingLegIndex}].accountId`, id)
+        }
       />
     </>
   );

@@ -15,15 +15,33 @@ export interface TransactionPage {
   nextCursor: string | null;
 }
 
+export interface TransactionPostingInput {
+  accountId: string;
+  amount: string;
+}
+
+export interface CreateTransactionInput {
+  description: string;
+  occurredAt: string;
+  postings: TransactionPostingInput[];
+  idempotencyKey: string;
+}
+
+export type TransactionDisplayKind =
+  "expense" | "income" | "transfer" | "split";
+
+export interface CreatedTransactionSummary {
+  id: string;
+  description: string;
+  occurredAt: string;
+  displayAmount: string;
+  displayAccountId: string;
+  displayKind: TransactionDisplayKind;
+  displayAccountCount: number;
+}
+
 export interface TransactionRepository {
-  create(
-    amount: string,
-    accountId: string,
-    categoryId: string,
-    description: string,
-    occurredAt: Date,
-    idempotencyKey: string,
-  ): Promise<string>;
+  create(input: CreateTransactionInput): Promise<CreatedTransactionSummary>;
   findOne(id: string): Promise<Transaction>;
   find(query?: TransactionQuery): Promise<TransactionPage>;
   update(

@@ -3,7 +3,23 @@ import { MockAccountRepository } from "./account-repository";
 import { MockCategoryRepository } from "./category-repository";
 import { MockIdentityProvider } from "./identity-provider";
 import { MockTransactionRepository } from "./transaction-repository";
-import { TransactionType } from "@/domain/value-objects";
+
+const input = {
+  description: "Weekly groceries",
+  occurredAt: "2026-12-01",
+  postings: [
+    { accountId: "mock-cash", amount: "-1250.00" },
+    { accountId: "mock-groceries", amount: "1250.00" },
+  ],
+  idempotencyKey: "key-1",
+};
+
+const withAccounts = () => {
+  const accounts = new MockAccountRepository();
+  return new MockTransactionRepository(async (id) =>
+    accounts.getAccountType(id),
+  );
+};
 
 describe("mock adapters", () => {
   it("seeds the reconciled sample data", async () => {
@@ -18,27 +34,78 @@ describe("mock adapters", () => {
     expect(page.nextCursor).toBeNull();
   });
 
-  it("derives transaction type from the category", async () => {
-    const categories = new MockCategoryRepository();
-    const transactions = new MockTransactionRepository(
-      async (categoryId) =>
-        (await categories.findOne(categoryId)).transactionType,
-    );
-    const id = await transactions.create(
-      "500",
-      "mock-cash",
-      "mock-cat-salary",
-      "Bonus",
-      new Date("2026-11-21T00:00:00Z"),
-      "key-1",
-    );
-    const created = await transactions.findOne(id);
-    expect(created.type).toBe(TransactionType.Income);
+  it("records a two-leg expense with display fields", async () => {
+    const transactions = withAccounts();
+    const summary = await transactions.create(input);
+    expect(summary.displayAmount).toBe("-1250.00");
+    expect(summary.displayAccountId).toBe("mock-cash");
+    expect(summary.displayKind).toBe("expense");
+    expect(summary.displayAccountCount).toBe(2);
+  });
+
+  it("marks a three-leg transaction as a split", async () => {
+    const transactions = withAccounts();
+    const summary = await transactions.create({
+      ...input,
+      idempotencyKey: "key-split",
+      postings: [
+        { accountId: "mock-cash", amount: "-850.00" },
+        { accountId: "mock-groceries", amount: "600.00" },
+        { accountId: "mock-transport", amount: "250.00" },
+      ],
+    });
+    expect(summary.displayKind).toBe("split");
+    expect(summary.displayAccountCount).toBe(3);
+    expect(summary.displayAmount).toBe("-850.00");
+  });
+
+  it("rejects unbalanced, zero, and unknown-account legs", async () => {
+    const transactions = withAccounts();
+    await expect(
+      transactions.create({
+        ...input,
+        idempotencyKey: "key-bad-sum",
+        postings: [
+          { accountId: "mock-cash", amount: "-100.00" },
+          { accountId: "mock-groceries", amount: "50.00" },
+        ],
+      }),
+    ).rejects.toThrowError(/sum/);
+    await expect(
+      transactions.create({
+        ...input,
+        idempotencyKey: "key-zero",
+        postings: [
+          { accountId: "mock-cash", amount: "0.00" },
+          { accountId: "mock-groceries", amount: "0.00" },
+        ],
+      }),
+    ).rejects.toThrowError(/over/);
+    await expect(
+      transactions.create({
+        ...input,
+        idempotencyKey: "key-ghost",
+        postings: [
+          { accountId: "nope", amount: "-100.00" },
+          { accountId: "mock-groceries", amount: "100.00" },
+        ],
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("replays the same key and conflicts on a different payload", async () => {
+    const transactions = withAccounts();
+    const first = await transactions.create(input);
+    const replay = await transactions.create(input);
+    expect(replay.id).toBe(first.id);
+    await expect(
+      transactions.create({ ...input, description: "Different" }),
+    ).rejects.toThrowError(/already used/);
   });
 
   it("filters the activity list", async () => {
-    const transactions = new MockTransactionRepository();
-    const expenses = await transactions.find({ type: TransactionType.Expense });
+    const transactions = withAccounts();
+    const expenses = await transactions.find({ type: "expense" });
     expect(expenses.items).toHaveLength(2);
     const cash = await transactions.find({ accountId: "mock-cash" });
     expect(cash.items).toHaveLength(3);
@@ -57,5 +124,10 @@ describe("mock adapters", () => {
     const session = await provider.signIn("jiya@example.com", "password");
     expect(session.accessToken).toBe("mock-access-token");
     expect(session.idToken.split(".")).toHaveLength(3);
+  });
+
+  it("keeps the category mock working", async () => {
+    const categories = new MockCategoryRepository();
+    expect((await categories.find()).items).toHaveLength(3);
   });
 });

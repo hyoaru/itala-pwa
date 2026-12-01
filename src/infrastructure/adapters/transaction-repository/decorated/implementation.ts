@@ -1,4 +1,6 @@
 import type {
+  CreatedTransactionSummary,
+  CreateTransactionInput,
   TransactionPage,
   TransactionQuery,
   TransactionRepository,
@@ -14,21 +16,9 @@ export class DecoratedTransactionRepository implements TransactionRepository {
   }
 
   public async create(
-    amount: string,
-    accountId: string,
-    categoryId: string,
-    description: string,
-    occurredAt: Date,
-    idempotencyKey: string,
-  ): Promise<string> {
-    return this.inner.create(
-      amount,
-      accountId,
-      categoryId,
-      description,
-      occurredAt,
-      idempotencyKey,
-    );
+    input: CreateTransactionInput,
+  ): Promise<CreatedTransactionSummary> {
+    return this.inner.create(input);
   }
 
   public async findOne(id: string): Promise<Transaction> {

@@ -138,11 +138,14 @@ apiHttpClient.interceptors.response.use(
 );
 
 // Account
+const mockAccountRepository = isMockEnabled
+  ? new MockAccountRepository()
+  : null;
 const mockCategoryRepository = isMockEnabled
   ? new MockCategoryRepository()
   : null;
 const accountRepository = isMockEnabled
-  ? new DecoratedAccountRepository(new MockAccountRepository())
+  ? new DecoratedAccountRepository(mockAccountRepository!)
   : new DecoratedAccountRepository(new HttpAccountRepository(apiHttpClient));
 const createAccount = new CreateAccount(accountRepository);
 const findAccounts = new FindAccounts(accountRepository);
@@ -163,10 +166,9 @@ const deleteCategory = new DeleteCategory(categoryRepository);
 // Transaction
 const transactionRepository = isMockEnabled
   ? new DecoratedTransactionRepository(
-      new MockTransactionRepository(async (categoryId) => {
-        const category = await mockCategoryRepository!.findOne(categoryId);
-        return category.transactionType;
-      }),
+      new MockTransactionRepository(async (accountId) =>
+        mockAccountRepository!.getAccountType(accountId),
+      ),
     )
   : new DecoratedTransactionRepository(
       new HttpTransactionRepository(apiHttpClient),

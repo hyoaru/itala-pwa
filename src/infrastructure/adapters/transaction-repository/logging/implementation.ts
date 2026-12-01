@@ -1,4 +1,6 @@
 import {
+  type CreatedTransactionSummary,
+  type CreateTransactionInput,
   type TransactionPage,
   type TransactionQuery,
   type TransactionRepository,
@@ -32,29 +34,19 @@ export class LoggingTransactionRepository implements TransactionRepository {
   }
 
   public async create(
-    amount: string,
-    accountId: string,
-    categoryId: string,
-    description: string,
-    occurredAt: Date,
-    idempotencyKey: string,
-  ): Promise<string> {
+    input: CreateTransactionInput,
+  ): Promise<CreatedTransactionSummary> {
     try {
-      logger.debug("Creating transaction", { accountId, categoryId });
-      const result = await this.inner.create(
-        amount,
-        accountId,
-        categoryId,
-        description,
-        occurredAt,
-        idempotencyKey,
-      );
-      logger.info("Transaction created", { accountId, categoryId });
+      logger.debug("Creating transaction", {
+        postings: input.postings.length,
+      });
+      const result = await this.inner.create(input);
+      logger.info("Transaction created", { id: result.id });
       return result;
     } catch (error) {
       this.logFailure(
         "Failed to create transaction",
-        { accountId, categoryId },
+        { postings: input.postings.length },
         error,
       );
       throw error;

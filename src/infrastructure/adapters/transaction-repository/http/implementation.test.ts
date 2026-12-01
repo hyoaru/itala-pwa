@@ -11,35 +11,51 @@ import {
 } from "@/application/ports/transaction-repository";
 
 describe("HttpTransactionRepository", () => {
-  it("creates a transaction and returns its ID", async () => {
+  it("creates a transaction and returns its summary", async () => {
     const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
 
     vi.mocked(httpClient.post).mockResolvedValue({
       data: {
         id: "txn-123",
+        description: "Weekly groceries",
+        occurred_at: "2026-12-01",
+        display_amount: "-1250.00",
+        display_account_id: "account-1",
+        display_kind: "expense",
+        display_account_count: 2,
       },
     });
 
     const repository = new HttpTransactionRepository(httpClient);
-    const result = await repository.create(
-      "100.00",
-      "account-1",
-      "category-1",
-      "Lunch",
-      new Date("2024-01-01T00:00:00.000Z"),
-      "key-1",
-    );
+    const result = await repository.create({
+      description: "Weekly groceries",
+      occurredAt: "2026-12-01",
+      postings: [
+        { accountId: "account-1", amount: "-1250.00" },
+        { accountId: "account-2", amount: "1250.00" },
+      ],
+      idempotencyKey: "key-1",
+    });
 
-    expect(result).toBe("txn-123");
+    expect(result).toEqual({
+      id: "txn-123",
+      description: "Weekly groceries",
+      occurredAt: "2026-12-01",
+      displayAmount: "-1250.00",
+      displayAccountId: "account-1",
+      displayKind: "expense",
+      displayAccountCount: 2,
+    });
 
     expect(httpClient.post).toHaveBeenCalledWith(
       "/transactions",
       {
-        amount: "100.00",
-        account_id: "account-1",
-        category_id: "category-1",
-        description: "Lunch",
-        occurred_at: "2024-01-01T00:00:00.000Z",
+        description: "Weekly groceries",
+        occurred_at: "2026-12-01",
+        postings: [
+          { account_id: "account-1", amount: "-1250.00" },
+          { account_id: "account-2", amount: "1250.00" },
+        ],
       },
       {
         headers: {
@@ -47,6 +63,38 @@ describe("HttpTransactionRepository", () => {
         },
       },
     );
+  });
+
+  it("throws a TransactionValidationError on a 400", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+
+    vi.mocked(httpClient.post).mockRejectedValue(
+      new AxiosError(
+        "Request failed with status code 400",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 400,
+          data: { message: "Legs do not sum to zero", field: "postings" },
+        } as AxiosResponse,
+      ),
+    );
+
+    const repository = new HttpTransactionRepository(httpClient);
+    const promise = repository.create({
+      description: "Broken",
+      occurredAt: "2026-12-01",
+      postings: [
+        { accountId: "account-1", amount: "-100.00" },
+        { accountId: "account-2", amount: "50.00" },
+      ],
+      idempotencyKey: "key-1",
+    });
+    await expect(promise).rejects.toMatchObject({
+      name: "TransactionValidationError",
+      field: "postings",
+    });
   });
 
   it("throws a TransactionLockedError when the resource is locked", async () => {
@@ -66,14 +114,15 @@ describe("HttpTransactionRepository", () => {
     );
 
     const repository = new HttpTransactionRepository(httpClient);
-    const promise = repository.create(
-      "100.00",
-      "account-1",
-      "category-1",
-      "Lunch",
-      new Date("2024-01-01T00:00:00.000Z"),
-      "key-1",
-    );
+    const promise = repository.create({
+      description: "Weekly groceries",
+      occurredAt: "2026-12-01",
+      postings: [
+        { accountId: "account-1", amount: "-1250.00" },
+        { accountId: "account-2", amount: "1250.00" },
+      ],
+      idempotencyKey: "key-1",
+    });
     await expect(promise).rejects.toBeInstanceOf(TransactionLockedError);
   });
 
@@ -94,14 +143,15 @@ describe("HttpTransactionRepository", () => {
     );
 
     const repository = new HttpTransactionRepository(httpClient);
-    const promise = repository.create(
-      "100.00",
-      "account-1",
-      "category-1",
-      "Lunch",
-      new Date("2024-01-01T00:00:00.000Z"),
-      "key-1",
-    );
+    const promise = repository.create({
+      description: "Weekly groceries",
+      occurredAt: "2026-12-01",
+      postings: [
+        { accountId: "account-1", amount: "-1250.00" },
+        { accountId: "account-2", amount: "1250.00" },
+      ],
+      idempotencyKey: "key-1",
+    });
     await expect(promise).rejects.toBeInstanceOf(TransactionConflictError);
   });
 
