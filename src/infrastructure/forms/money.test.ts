@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMinor, signedMinor, toMinor } from "./money";
+import { formatMinor, signedMinor, toMinor, toPlain } from "./money";
 
 describe("money minor units", () => {
   it("parses decimal strings exactly", () => {
@@ -26,5 +26,10 @@ describe("money minor units", () => {
     expect(formatMinor(0n)).toBe("₱0.00");
     expect(formatMinor(-125000n)).toBe("-₱1250.00");
     expect(formatMinor(800000n)).toBe("₱8000.00");
+  });
+
+  it("formats plain decimal strings", () => {
+    expect(toPlain(125000n)).toBe("1250.00");
+    expect(toPlain(10n)).toBe("0.10");
   });
 });

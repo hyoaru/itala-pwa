@@ -13,3 +13,8 @@ export const formatMinor = (value: bigint): string => {
   const digits = (negative ? -value : value).toString().padStart(3, "0");
   return `${negative ? "-" : ""}₱${digits.slice(0, -2)}.${digits.slice(-2)}`;
 };
+
+export const toPlain = (value: bigint): string => {
+  const digits = value.toString().padStart(3, "0");
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+};
