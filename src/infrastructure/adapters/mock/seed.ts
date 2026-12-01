@@ -1,0 +1,95 @@
+import { Account, Category, Transaction } from "@/domain/entities";
+import { TransactionType } from "@/domain/value-objects";
+
+const at = (iso: string): Date => new Date(iso);
+
+export const mockAccounts = (): Account[] => [
+  new Account({
+    id: "mock-cash",
+    name: "Cash",
+    balance: "6500",
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-20T00:00:00Z"),
+  }),
+  new Account({
+    id: "mock-groceries",
+    name: "Groceries",
+    balance: "1250",
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-20T00:00:00Z"),
+  }),
+  new Account({
+    id: "mock-transport",
+    name: "Transport",
+    balance: "250",
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-15T00:00:00Z"),
+  }),
+  new Account({
+    id: "mock-salary",
+    name: "Salary",
+    balance: "8000",
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-18T00:00:00Z"),
+  }),
+];
+
+export const mockCategories = (): Category[] => [
+  new Category({
+    id: "mock-cat-salary",
+    name: "Salary",
+    transactionType: TransactionType.Income,
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-01T00:00:00Z"),
+  }),
+  new Category({
+    id: "mock-cat-groceries",
+    name: "Groceries",
+    transactionType: TransactionType.Expense,
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-01T00:00:00Z"),
+  }),
+  new Category({
+    id: "mock-cat-transport",
+    name: "Transport",
+    transactionType: TransactionType.Expense,
+    createdAt: at("2026-11-01T00:00:00Z"),
+    updatedAt: at("2026-11-01T00:00:00Z"),
+  }),
+];
+
+export const mockTransactions = (): Transaction[] => [
+  new Transaction({
+    id: "mock-txn-payday",
+    amount: "8000",
+    type: TransactionType.Income,
+    accountId: "mock-cash",
+    categoryId: "mock-cat-salary",
+    description: "Payday",
+    occurredAt: at("2026-11-18T00:00:00Z"),
+    createdAt: at("2026-11-18T00:00:00Z"),
+    updatedAt: at("2026-11-18T00:00:00Z"),
+  }),
+  new Transaction({
+    id: "mock-txn-groceries",
+    amount: "1250",
+    type: TransactionType.Expense,
+    accountId: "mock-cash",
+    categoryId: "mock-cat-groceries",
+    description: "Weekly groceries",
+    occurredAt: at("2026-11-20T00:00:00Z"),
+    createdAt: at("2026-11-20T00:00:00Z"),
+    updatedAt: at("2026-11-20T00:00:00Z"),
+  }),
+  new Transaction({
+    id: "mock-txn-bus",
+    amount: "250",
+    type: TransactionType.Expense,
+    accountId: "mock-cash",
+    categoryId: "mock-cat-transport",
+    description: "Bus fare",
+    occurredAt: at("2026-11-15T00:00:00Z"),
+    createdAt: at("2026-11-15T00:00:00Z"),
+    updatedAt: at("2026-11-15T00:00:00Z"),
+  }),
+];

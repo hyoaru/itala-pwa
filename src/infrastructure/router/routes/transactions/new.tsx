@@ -155,7 +155,7 @@ function RouteComponent() {
   return (
     <>
       <Form
-        className="h-full w-full"
+        className="mx-auto h-full w-full max-w-xl"
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit(e);

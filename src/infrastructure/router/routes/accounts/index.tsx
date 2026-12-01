@@ -22,7 +22,7 @@ function RouteComponent() {
 
   return (
     <>
-      <div className="flex h-full w-full flex-col gap-y-3">
+      <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-3">
         <div className="flex w-full items-center justify-between">
           <Link to="/" className="button button--icon button--secondary">
             <ArrowLeft className="" />

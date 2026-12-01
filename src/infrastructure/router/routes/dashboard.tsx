@@ -84,90 +84,94 @@ function RouteComponent() {
 
   return (
     <>
-      <div className="flex h-full w-full flex-col space-y-3">
-        <div className="flex w-full items-center justify-between">
-          <p className="text-sm">
-            {greeting}, {isAllowedUser ? "my love" : user?.firstName}
-          </p>
+      <div className="flex h-full w-full flex-col space-y-3 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+        <div className="flex flex-col space-y-3">
+          <div className="flex w-full items-center justify-between">
+            <p className="text-sm">
+              {greeting}, {isAllowedUser ? "my love" : user?.firstName}
+            </p>
 
-          <Popover>
-            <Button isIconOnly size="sm" variant="primary" className="">
-              <p className="p-1 text-xs font-semibold">{initials ?? "@"}</p>
-            </Button>
-            <Popover.Content placement="left top" className="max-w-34">
-              <Popover.Dialog className="p-1">
-                <Popover.Arrow />
-                {isAllowedUser && modes.length > 1 && (
+            <Popover>
+              <Button isIconOnly size="sm" variant="primary" className="">
+                <p className="p-1 text-xs font-semibold">{initials ?? "@"}</p>
+              </Button>
+              <Popover.Content placement="left top" className="max-w-34">
+                <Popover.Dialog className="p-1">
+                  <Popover.Arrow />
+                  {isAllowedUser && modes.length > 1 && (
+                    <div className="flex gap-1 rounded-2xl px-1 pb-1">
+                      {modes.map((mode) => (
+                        <Button
+                          key={mode.id}
+                          size="sm"
+                          variant={
+                            currentMode === mode.id ? "primary" : "ghost"
+                          }
+                          className="flex-1 justify-center"
+                          onClick={() => onModeChange(mode.id)}
+                        >
+                          {mode.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex gap-1 rounded-2xl px-1 pb-1">
-                    {modes.map((mode) => (
+                    {[
+                      { id: "system" as const, icon: Monitor },
+                      { id: "light" as const, icon: Sun },
+                      { id: "dark" as const, icon: Moon },
+                    ].map(({ id, icon: Icon }) => (
                       <Button
-                        key={mode.id}
+                        key={id}
                         size="sm"
-                        variant={currentMode === mode.id ? "primary" : "ghost"}
-                        className="flex-1 justify-center"
-                        onClick={() => onModeChange(mode.id)}
+                        variant={isLightDarkActive(id) ? "primary" : "ghost"}
+                        className="flex-1 justify-center gap-1"
+                        onClick={() => {
+                          onLightDarkChange(id);
+                          popoverState.close();
+                        }}
                       >
-                        {mode.label}
+                        <Icon className="" />
                       </Button>
                     ))}
                   </div>
-                )}
-                <div className="flex gap-1 rounded-2xl px-1 pb-1">
-                  {[
-                    { id: "system" as const, icon: Monitor },
-                    { id: "light" as const, icon: Sun },
-                    { id: "dark" as const, icon: Moon },
-                  ].map(({ id, icon: Icon }) => (
-                    <Button
-                      key={id}
-                      size="sm"
-                      variant={isLightDarkActive(id) ? "primary" : "ghost"}
-                      className="flex-1 justify-center gap-1"
-                      onClick={() => {
-                        onLightDarkChange(id);
-                        popoverState.close();
-                      }}
-                    >
-                      <Icon className="" />
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-danger w-full justify-start gap-3"
-                  onClick={onSignOut}
-                >
-                  <LogOut />
-                  Sign out
-                </Button>
-              </Popover.Dialog>
-            </Popover.Content>
-          </Popover>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-danger w-full justify-start gap-3"
+                    onClick={onSignOut}
+                  >
+                    <LogOut />
+                    Sign out
+                  </Button>
+                </Popover.Dialog>
+              </Popover.Content>
+            </Popover>
+          </div>
+          <div className="h-30">
+            <AsyncBoundary>
+              <AccountBalanceCarousel onSelect={setSelectedAccountId} />
+            </AsyncBoundary>
+          </div>
+          <div className="flex justify-between gap-3">
+            <Popover>
+              <Button className="w-full font-semibold">View insights</Button>
+              <Popover.Content placement="right" className="max-w-48">
+                <Popover.Dialog className="p-2 px-3">
+                  <Popover.Arrow />
+                  <Popover.Heading>Coming soon</Popover.Heading>
+                </Popover.Dialog>
+              </Popover.Content>
+            </Popover>
+            <Link
+              to="/transactions/new"
+              className="button button--secondary w-full font-semibold"
+            >
+              Add transaction
+            </Link>
+          </div>
         </div>
-        <div className="h-30">
-          <AsyncBoundary>
-            <AccountBalanceCarousel onSelect={setSelectedAccountId} />
-          </AsyncBoundary>
-        </div>
-        <div className="flex justify-between gap-3">
-          <Popover>
-            <Button className="w-full font-semibold">View insights</Button>
-            <Popover.Content placement="right" className="max-w-48">
-              <Popover.Dialog className="p-2 px-3">
-                <Popover.Arrow />
-                <Popover.Heading>Coming soon</Popover.Heading>
-              </Popover.Dialog>
-            </Popover.Content>
-          </Popover>
-          <Link
-            to="/transactions/new"
-            className="button button--secondary w-full font-semibold"
-          >
-            Add transaction
-          </Link>
-        </div>
-        <div className="flex flex-1 flex-col space-y-3">
+        <div className="flex flex-1 flex-col space-y-3 lg:min-h-[70vh]">
           <p className="font-heading shrink text-sm font-medium">
             Recent transactions
           </p>
