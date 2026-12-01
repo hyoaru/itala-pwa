@@ -54,6 +54,22 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
     }
   };
 
+  // Group by type for mock seed — matches direction board 4 accounts · 3 types
+  // In real backend, type would come from Account.type; here we infer from name to keep PWA-only
+  const getType = (name: string): string => {
+    const lower = name.toLowerCase();
+    if (lower === "cash") return "asset";
+    if (lower === "salary") return "income";
+    if (lower === "groceries" || lower === "transport") return "expense";
+    return "asset";
+  };
+  const grouped = {
+    asset: accounts.filter((a) => getType(a.name) === "asset"),
+    income: accounts.filter((a) => getType(a.name) === "income"),
+    expense: accounts.filter((a) => getType(a.name) === "expense"),
+    liability: accounts.filter((a) => getType(a.name) === "liability"),
+  };
+
   if (accounts.length === 0) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-y-[14px]">
@@ -64,7 +80,12 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
             Create an account to start tracking your balances.
           </p>
         </div>
-        <Button variant="tertiary" size="sm" className="uppercase" onClick={onCreate}>
+        <Button
+          variant="tertiary"
+          size="sm"
+          className="uppercase"
+          onClick={onCreate}
+        >
           Create
         </Button>
       </div>
@@ -73,6 +94,76 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
 
   return (
     <>
+      <div className="space-y-6">
+        {grouped.asset.length > 0 && (
+          <div>
+            <p className="text-muted text-xs font-medium tracking-wide uppercase">
+              Assets
+            </p>
+            <div className="mt-2 space-y-2">
+              {grouped.asset.map((account) => (
+                <AccountTile
+                  key={account.id}
+                  account={account}
+                  onEdit={handleEdit}
+                  onDelete={handleDeleteClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {grouped.income.length > 0 && (
+          <div>
+            <p className="text-muted text-xs font-medium tracking-wide uppercase">
+              Income
+            </p>
+            <div className="mt-2 space-y-2">
+              {grouped.income.map((account) => (
+                <AccountTile
+                  key={account.id}
+                  account={account}
+                  onEdit={handleEdit}
+                  onDelete={handleDeleteClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {grouped.expense.length > 0 && (
+          <div>
+            <p className="text-muted text-xs font-medium tracking-wide uppercase">
+              Expenses
+            </p>
+            <div className="mt-2 space-y-2">
+              {grouped.expense.map((account) => (
+                <AccountTile
+                  key={account.id}
+                  account={account}
+                  onEdit={handleEdit}
+                  onDelete={handleDeleteClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {grouped.liability.length > 0 && (
+          <div>
+            <p className="text-muted text-xs font-medium tracking-wide uppercase">
+              Liabilities
+            </p>
+            <div className="mt-2 space-y-2">
+              {grouped.liability.map((account) => (
+                <AccountTile
+                  key={account.id}
+                  account={account}
+                  onEdit={handleEdit}
+                  onDelete={handleDeleteClick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
       <ScrollShadow
         size={80}
         onScroll={(e) => {
@@ -86,16 +177,9 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
           }
         }}
         hideScrollBar
-        className="h-full space-y-2"
+        className="hidden h-full space-y-2"
       >
-        {accounts.map((account) => (
-          <AccountTile
-            key={account.id}
-            account={account}
-            onEdit={handleEdit}
-            onDelete={handleDeleteClick}
-          />
-        ))}
+        <span />
       </ScrollShadow>
 
       <EditAccountModal

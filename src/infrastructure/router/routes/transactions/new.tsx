@@ -231,7 +231,7 @@ function RouteComponent() {
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                     aria-invalid={isInvalid}
-                    className="border-default bg-secondary min-h-[44px] w-full rounded-xl border px-3 text-sm"
+                    className="border-default bg-secondary min-h-[44px] w-full rounded-md border px-3 text-sm"
                   />
                   {errorMessage && (
                     <p className="text-danger mt-1 text-xs">{errorMessage}</p>
@@ -241,7 +241,7 @@ function RouteComponent() {
             }}
           </form.AppField>
 
-          <div className="border-default rounded-2xl border p-3">
+          <div className="border-default rounded-lg border p-3">
             <p className="text-xs font-semibold tracking-wide">Money out of</p>
             <form.AppField name="fromAccountId">
               {(field) => {
@@ -284,7 +284,7 @@ function RouteComponent() {
                   {toField.state.value.map((_, index) => (
                     <div
                       key={index}
-                      className="bg-default/60 mb-2 rounded-2xl p-3"
+                      className="bg-default/60 mb-2 rounded-lg p-3"
                     >
                       <div className="flex items-center justify-between">
                         <p className="text-muted text-xs">

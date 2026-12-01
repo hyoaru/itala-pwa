@@ -27,21 +27,22 @@ function RouteComponent() {
           <Link to="/" className="button button--icon button--secondary">
             <ArrowLeft className="" />
           </Link>
-          <Button
-            onClick={createAccountModalState.open}
-            className="uppercase"
-            variant="secondary"
-          >
-            Create
-          </Button>
+          <span className="w-10" />
         </div>
 
         <div className="flex w-full flex-1 flex-col gap-y-3">
-          <div className="strink flex min-h-0 flex-col items-center">
-            <p className="font-heading text-2xl font-medium">Accounts</p>
-            <p className="text-muted text-center text-sm">
-              Manage your accounts and keep track of your balances.
+          <div className="flex min-h-0 flex-col items-start">
+            <h1 className="font-heading text-2xl font-semibold">Accounts</h1>
+            <p className="text-muted text-sm">
+              4 accounts · 3 types · mock seed
             </p>
+            <Button
+              onClick={createAccountModalState.open}
+              variant="primary"
+              className="mt-4 w-full font-semibold"
+            >
+              + New account
+            </Button>
           </div>
 
           <div className="relative h-full flex-1">
