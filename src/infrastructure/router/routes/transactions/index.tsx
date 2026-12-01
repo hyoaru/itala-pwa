@@ -73,7 +73,12 @@ function ActivityList(props: { filter: Filter }) {
   });
   if (filtered.length === 0) {
     return (
-      <p className="text-muted py-8 text-center text-sm">Nothing here yet.</p>
+      <div className="flex flex-col items-center justify-center gap-2 py-8">
+        <p className="text-muted text-sm">No activity yet</p>
+        <p className="text-muted text-center text-xs">
+          Your transactions will appear here.
+        </p>
+      </div>
     );
   }
   return (

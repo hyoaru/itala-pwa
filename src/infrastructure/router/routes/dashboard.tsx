@@ -184,7 +184,7 @@ function RecentActivityPreview(props: { accountId?: string }) {
       <div className="flex flex-col items-center justify-center gap-2 py-8">
         <p className="text-muted text-sm">No activity yet</p>
         <p className="text-muted text-center text-xs">
-          Your transactions will appear here.
+          Your transactions will appear here and on the Dashboard preview.
         </p>
       </div>
     );

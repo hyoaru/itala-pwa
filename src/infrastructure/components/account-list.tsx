@@ -9,7 +9,7 @@ import {
   useOverlayState,
 } from "@heroui/react";
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { Ghost, Trash } from "lucide-react";
+import { Trash } from "lucide-react";
 import { useState } from "react";
 import type { Account } from "@/domain/entities";
 
@@ -72,22 +72,28 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
 
   if (accounts.length === 0) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-y-[14px]">
-        <Ghost className="text-muted size-8" />
-        <div className="flex flex-col items-center">
-          <p className="text-muted text-xl font-medium">No accounts yet</p>
+      <div className="flex h-full w-full flex-col items-center justify-center gap-y-4 py-8">
+        <div className="flex flex-col items-center gap-1">
+          <p className="font-heading text-xl font-semibold">
+            Start with an account
+          </p>
           <p className="text-muted text-center text-sm">
-            Create an account to start tracking your balances.
+            Create Cash to record your first transaction.
           </p>
         </div>
         <Button
-          variant="tertiary"
-          size="sm"
-          className="uppercase"
+          variant="primary"
+          className="w-full max-w-xs font-semibold"
           onClick={onCreate}
         >
-          Create
+          + New account
         </Button>
+        <div className="bg-default flex w-full max-w-xs flex-col items-center rounded-lg px-4 py-6">
+          <p className="text-muted text-sm">No activity yet</p>
+          <p className="text-muted text-center text-xs">
+            Your transactions will appear here and on the Dashboard preview.
+          </p>
+        </div>
       </div>
     );
   }
