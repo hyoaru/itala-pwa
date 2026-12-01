@@ -44,7 +44,6 @@ export const AccountBalanceCard = (props: AccountBalanceCardProps) => {
       <p className="font-heading text-4xl font-semibold">
         {isVisible ? `₱${props.balance.toLocaleString()}` : "****"}
       </p>
-      <p className="text-xs font-medium">+ ₱xxx this month</p>
     </div>
   );
 };

@@ -26,7 +26,6 @@ import {
   Moon,
   Shapes,
   Sun,
-  User,
   WalletCards,
 } from "lucide-react";
 import { useState } from "react";
@@ -133,15 +132,6 @@ function RouteComponent() {
                     </Button>
                   ))}
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  isDisabled
-                  className="w-full justify-start gap-3"
-                >
-                  <User />
-                  Identity
-                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
