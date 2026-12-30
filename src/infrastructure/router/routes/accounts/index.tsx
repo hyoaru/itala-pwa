@@ -24,7 +24,7 @@ function RouteComponent() {
     <>
       <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-3">
         <div className="flex w-full items-center justify-between">
-          <Link to="/" className="button button--icon button--secondary">
+          <Link to="/" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
             <ArrowLeft className="" />
           </Link>
           <span className="w-10" />
@@ -32,7 +32,7 @@ function RouteComponent() {
 
         <div className="flex w-full flex-1 flex-col gap-y-3">
           <div className="flex min-h-0 flex-col items-start">
-            <h1 className="font-heading text-2xl font-semibold">Accounts</h1>
+            <h1 className="page-title">Accounts</h1>
             <p className="text-muted text-sm">
               4 accounts · 3 types · mock seed
             </p>

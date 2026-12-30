@@ -17,14 +17,12 @@ export const AccountBalanceCard = (props: AccountBalanceCardProps) => {
   });
 
   return (
-    <div className="bg-default flex h-full w-full flex-col justify-center gap-y-1 rounded-lg px-5">
+    <div className="it-card flex h-full w-full flex-col justify-center gap-y-1">
       <div className="flex items-center justify-between">
         <p className="text-muted text-xs">{props.name}</p>
         <div className="flex items-center gap-2">
           {formattedDate && (
-            <p className="text-muted font-heading text-xs">
-              Created {formattedDate}
-            </p>
+            <p className="label text-muted">Created {formattedDate}</p>
           )}
           <Button
             className="h-max justify-end"
@@ -41,7 +39,7 @@ export const AccountBalanceCard = (props: AccountBalanceCardProps) => {
           </Button>
         </div>
       </div>
-      <p className="font-heading text-4xl font-semibold">
+      <p className="display">
         {isVisible ? `₱${props.balance.toLocaleString()}` : "****"}
       </p>
     </div>

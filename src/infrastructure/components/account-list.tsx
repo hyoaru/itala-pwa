@@ -1,13 +1,7 @@
 import { AccountTile } from "./account-tile";
 import { EditAccountModal } from "./edit-account-modal";
 import { useAccountActions } from "@/infrastructure/hooks";
-import {
-  Button,
-  Modal,
-  ScrollShadow,
-  toast,
-  useOverlayState,
-} from "@heroui/react";
+import { Modal, ScrollShadow, toast, useOverlayState } from "@heroui/react";
 import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Trash } from "lucide-react";
 import { useState } from "react";
@@ -74,21 +68,19 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-y-4 py-8">
         <div className="flex flex-col items-center gap-1">
-          <p className="font-heading text-xl font-semibold">
-            Start with an account
-          </p>
+          <p className="section-title">Start with an account</p>
           <p className="text-muted text-center text-sm">
             Create Cash to record your first transaction.
           </p>
         </div>
-        <Button
-          variant="primary"
-          className="w-full max-w-xs font-semibold"
+        <button
+          type="button"
+          className="it-btn it-btn--lime max-w-xs font-semibold"
           onClick={onCreate}
         >
-          + New account
-        </Button>
-        <div className="bg-default flex w-full max-w-xs flex-col items-center rounded-lg px-4 py-6">
+          New account
+        </button>
+        <div className="it-card flex max-w-xs flex-col items-center py-6">
           <p className="text-muted text-sm">No activity yet</p>
           <p className="text-muted text-center text-xs">
             Your transactions will appear here and on the Dashboard preview.
@@ -103,9 +95,7 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
       <div className="space-y-6">
         {grouped.asset.length > 0 && (
           <div>
-            <p className="text-muted text-xs font-medium tracking-wide uppercase">
-              Assets
-            </p>
+            <p className="cap text-muted">Assets</p>
             <div className="mt-2 space-y-2">
               {grouped.asset.map((account) => (
                 <AccountTile
@@ -120,9 +110,7 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
         )}
         {grouped.income.length > 0 && (
           <div>
-            <p className="text-muted text-xs font-medium tracking-wide uppercase">
-              Income
-            </p>
+            <p className="cap text-muted">Income</p>
             <div className="mt-2 space-y-2">
               {grouped.income.map((account) => (
                 <AccountTile
@@ -137,9 +125,7 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
         )}
         {grouped.expense.length > 0 && (
           <div>
-            <p className="text-muted text-xs font-medium tracking-wide uppercase">
-              Expenses
-            </p>
+            <p className="cap text-muted">Expenses</p>
             <div className="mt-2 space-y-2">
               {grouped.expense.map((account) => (
                 <AccountTile
@@ -154,9 +140,7 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
         )}
         {grouped.liability.length > 0 && (
           <div>
-            <p className="text-muted text-xs font-medium tracking-wide uppercase">
-              Liabilities
-            </p>
+            <p className="cap text-muted">Liabilities</p>
             <div className="mt-2 space-y-2">
               {grouped.liability.map((account) => (
                 <AccountTile
@@ -215,20 +199,20 @@ export const AccountList = ({ onCreate }: AccountListProps) => {
               </p>
             </Modal.Body>
             <Modal.Footer>
-              <Button
-                variant="ghost"
-                className="w-full"
+              <button
+                type="button"
+                className="it-btn it-btn--quiet w-full"
                 onClick={deleteConfirmState.close}
               >
                 Cancel
-              </Button>
-              <Button
-                variant="primary"
-                className="bg-danger text-danger-foreground w-full"
+              </button>
+              <button
+                type="button"
+                className="it-btn it-btn--quiet it-btn--danger w-full"
                 onClick={handleDeleteConfirm}
               >
-                Delete
-              </Button>
+                Delete account
+              </button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

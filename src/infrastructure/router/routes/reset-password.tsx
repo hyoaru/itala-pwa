@@ -114,20 +114,18 @@ function RouteComponent() {
           <div className="absolute flex w-full justify-start">
             <Link
               to="/forgot-password"
-              className="button button--icon button--secondary"
+              className="it-btn it-btn--quiet w-11 shrink-0 px-0"
             >
               <ArrowLeft className="" />
             </Link>
           </div>
           <span className="inline-flex items-center gap-1">
-            <NotebookPen className="bg-accent h-[1em] w-[1em] rounded-xl p-0.5" />
+            <NotebookPen className="bg-accent text-on-accent rounded-small h-[1em] w-[1em] p-0.5" />
             <span className="font-heading font-semibold">ITALA</span>
           </span>
         </div>
         <div className="flex flex-col items-center">
-          <p className="font-heading text-2xl font-medium">
-            Choose a new password
-          </p>
+          <p className="page-title">Choose a new password</p>
           <p className="text-muted text-sm">
             We sent a 6-digit reset code to {email}
           </p>

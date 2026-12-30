@@ -14,13 +14,13 @@ export const LoadingTile = ({ classNames }: LoadingTileProps) => {
     <div className={cn("relative h-full w-full", classNames?.base)}>
       <Spinner
         className={cn(
-          "text-accent absolute inset-0 m-auto size-8",
+          "text-muted absolute inset-0 m-auto size-8",
           classNames?.icon,
         )}
       />
       <Skeleton
         className={cn(
-          "bg-accent/8 h-full w-full rounded-3xl",
+          "bg-surface rounded-card h-full w-full",
           classNames?.skeleton,
         )}
       />

@@ -64,36 +64,28 @@ function RouteComponent() {
     <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-4">
       <Link
         to="/transactions"
-        className="button button--icon button--secondary w-max"
+        className="it-btn it-btn--quiet w-11 shrink-0 px-0"
       >
         <ArrowLeft className="" />
       </Link>
       <div>
-        <h1 className="font-heading text-2xl font-semibold">
-          {transaction.description}
-        </h1>
+        <h1 className="page-title">{transaction.description}</h1>
         <p className="text-muted flex items-center gap-1.5 text-sm">
           {formattedDate} ·{" "}
-          <span className="bg-accent text-accent-foreground inline-flex items-center rounded-[6px] px-2 py-0.5 text-[10px] font-semibold">
+          <span className="badge text-muted">
             {isIncome ? "Income" : "Expense"}
           </span>
-          {reversed && (
-            <span className="bg-foreground text-background inline-flex items-center rounded-[6px] px-2 py-0.5 text-[10px] font-semibold">
-              Reversed
-            </span>
-          )}
+          {reversed && <span className="badge text-muted">Reversed</span>}
         </p>
       </div>
       <div className="space-y-2">
         {rows.map((row) => (
           <div
             key={row.name}
-            className="border-default flex items-center justify-between rounded-lg border px-4 py-3"
+            className="border-line rounded-control flex items-center justify-between border px-4 py-3"
           >
             <span className="text-sm">{row.name}</span>
-            <span className="font-heading text-sm font-semibold">
-              {row.amount}
-            </span>
+            <span className="amount">{row.amount}</span>
           </div>
         ))}
       </div>

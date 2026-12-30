@@ -118,19 +118,17 @@ function RouteComponent() {
       <div className="h-full w-full space-y-8">
         <div className="relative flex w-full items-center justify-center text-3xl">
           <div className="absolute flex w-full justify-start">
-            <Link to="/" className="button button--icon button--secondary">
+            <Link to="/" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
               <ArrowLeft className="" />
             </Link>
           </div>
           <span className="inline-flex items-center gap-1">
-            <NotebookPen className="bg-accent text-accent-foreground h-[1em] w-[1em] rounded-xl p-0.5" />
+            <NotebookPen className="bg-accent text-on-accent rounded-small h-[1em] w-[1em] p-0.5" />
             <span className="font-heading font-semibold">ITALA</span>
           </span>
         </div>
         <div className="flex flex-col items-center">
-          <p className="font-heading text-2xl font-medium">
-            Confirm your email
-          </p>
+          <p className="page-title">Confirm your email</p>
           <p className="text-muted text-center text-sm">
             We sent a 6-digit confirmation code to {email}
           </p>

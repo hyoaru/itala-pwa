@@ -12,10 +12,10 @@ export const CategoryTile = (props: CategoryTileProps) => {
   const popoverState = useOverlayState();
 
   return (
-    <div className="flex items-center justify-between gap-8 rounded-3xl px-4 py-1">
+    <div className="rounded-control flex min-h-11 items-center justify-between gap-8 px-4 py-1">
       <div className="flex min-w-0 items-center gap-2">
         <p className="truncate font-medium">{props.category.name}</p>
-        <p className="font-heading text-muted shrink text-xs capitalize">
+        <p className="cap text-muted shrink">
           {props.category.transactionType}
         </p>
       </div>
@@ -42,7 +42,7 @@ export const CategoryTile = (props: CategoryTileProps) => {
             <Button
               size="sm"
               variant="ghost"
-              className="text-danger w-full justify-start gap-2"
+              className="text-danger-ink w-full justify-start gap-2"
               onClick={() => {
                 popoverState.close();
                 props.onDelete(props.category);

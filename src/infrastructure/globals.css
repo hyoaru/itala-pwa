@@ -1,51 +1,95 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "./styles/tokens.css";
+@import "./styles/components.css";
 
 @theme {
-  --font-sans: "DM Sans Variable", sans-serif;
-  --font-heading: "Space Grotesk Variable", sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", sans-serif;
+  --font-heading: "Space Grotesk Variable", "Space Grotesk", sans-serif;
+  --font-jiya: "Baloo 2 Variable", "Baloo 2", sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-hero-muted: var(--hero-muted);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-jiya: var(--accent-jiya);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-line-note: var(--line-note);
+  --color-divider: var(--divider);
+  --color-money-in: var(--money-in);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --radius-small: var(--r-small);
+  --radius-control: var(--r-control);
+  --radius-card: var(--r-card);
 }
 
-:root,
-.light,
-[data-theme="light"] {
-  --background: oklch(100% 0 0);
-  --accent: oklch(0.9163 0.1927 114.69);
-  --accent-foreground: var(--foreground);
-  --default: oklch(97% 0.001 286.375);
-  --radius: 0.5rem;
-  --field-radius: 0.375rem;
+/* Alias HeroUI's semantic variables onto the Itala tokens so existing components consume the same palette. */
+:root {
+  --foreground: var(--ink);
+  --surface-foreground: var(--ink);
+  --default: var(--surface);
+  --default-foreground: var(--ink);
+  --default-hover: color-mix(in oklab, var(--surface) 96%, var(--ink) 4%);
+  --default-soft: var(--surface);
+  --default-soft-foreground: var(--ink);
+  --default-soft-hover: color-mix(in oklab, var(--surface) 96%, var(--ink) 4%);
+  --surface-hover: color-mix(in oklab, var(--surface) 96%, var(--ink) 4%);
+  --border: var(--line);
+  --separator: var(--divider);
+  --accent-foreground: var(--on-accent);
+  --accent-soft: var(--surface);
+  --accent-soft-foreground: var(--ink);
+  --accent-soft-hover: color-mix(in oklab, var(--surface) 96%, var(--ink) 4%);
+  --danger-foreground: var(--on-ink);
+  --danger-soft-foreground: var(--danger-ink);
+  --link: var(--ink);
+  --overlay: var(--background);
+  --overlay-foreground: var(--ink);
+  --backdrop: var(--scrim);
+  --field-background: var(--surface);
+  --field-foreground: var(--ink);
+  --field-border: var(--line);
+  --field-placeholder: var(--muted);
+  --field-focus: var(--surface);
+  --field-radius: var(--r-control);
+  --surface-shadow: var(--flat);
+  --overlay-shadow: var(--flat);
+  --field-shadow: var(--flat);
 }
 
-.dark,
-[data-theme="dark"] {
+[data-theme="dark"],
+.dark {
   color-scheme: dark;
-  --background: oklch(0% 0 0);
-  --accent: oklch(0.7163 0.1927 114.69);
-  --accent-foreground: var(--background);
-  --default: oklch(16% 0.001 286.375);
-}
-
-[data-mode="jiya"] {
-  --accent: oklch(0.7507 0.2536 328.52);
-  --font-heading: "Baloo 2 Variable", sans-serif;
-  --font-sans: "Baloo 2 Variable", sans-serif;
-}
-
-[data-mode="jiya"][data-theme="light"] {
-  --accent-foreground: var(--background);
-}
-
-[data-mode="jiya"][data-theme="dark"] {
-  --accent-foreground: var(--foreground);
 }
 
 @layer components {
-  .button--secondary {
-    @apply bg-accent-soft text-foreground;
+  /* Keep existing HeroUI buttons on the token geometry until screens move to .it-btn. */
+  .button {
+    min-height: var(--tap-min);
+    border-radius: var(--r-control);
+    box-shadow: var(--flat);
   }
 
-  .label {
-    @apply text-muted;
+  /* The Itala badge token is text-only; remove HeroUI's pill base where the class name overlaps. */
+  .badge {
+    display: inline;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
   }
 }

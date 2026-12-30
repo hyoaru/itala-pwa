@@ -167,7 +167,7 @@ function RouteComponent() {
         <div className="flex w-full shrink-0 items-center justify-between pb-2">
           <Link
             to="/dashboard"
-            className="button button--icon button--secondary"
+            className="it-btn it-btn--quiet w-11 shrink-0 px-0"
             aria-label="Back to dashboard"
           >
             <ArrowLeft className="" />
@@ -182,10 +182,7 @@ function RouteComponent() {
               const { isInvalid, errorMessage } = getFieldError(field);
               return (
                 <div>
-                  <label
-                    htmlFor={field.name}
-                    className="mb-1 block text-xs font-medium"
-                  >
+                  <label htmlFor={field.name} className="it-field__label">
                     Description
                   </label>
                   <field.TextField
@@ -205,7 +202,9 @@ function RouteComponent() {
                     </InputGroup>
                   </field.TextField>
                   {errorMessage && (
-                    <p className="text-danger mt-1 text-xs">{errorMessage}</p>
+                    <p className="text-danger-ink mt-1 text-xs">
+                      {errorMessage}
+                    </p>
                   )}
                 </div>
               );
@@ -217,10 +216,7 @@ function RouteComponent() {
               const { isInvalid, errorMessage } = getFieldError(field);
               return (
                 <div>
-                  <label
-                    htmlFor={field.name}
-                    className="mb-1 block text-xs font-medium"
-                  >
+                  <label htmlFor={field.name} className="it-field__label">
                     Date
                   </label>
                   <input
@@ -231,17 +227,19 @@ function RouteComponent() {
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                     aria-invalid={isInvalid}
-                    className="border-default bg-secondary min-h-[44px] w-full rounded-md border px-3 text-sm"
+                    className="it-field__control"
                   />
                   {errorMessage && (
-                    <p className="text-danger mt-1 text-xs">{errorMessage}</p>
+                    <p className="text-danger-ink mt-1 text-xs">
+                      {errorMessage}
+                    </p>
                   )}
                 </div>
               );
             }}
           </form.AppField>
 
-          <div className="border-default rounded-lg border p-3">
+          <div className="border-line rounded-card border p-3">
             <p className="text-xs font-semibold tracking-wide">Money out of</p>
             <form.AppField name="fromAccountId">
               {(field) => {
@@ -268,7 +266,9 @@ function RouteComponent() {
                       />
                     </AsyncBoundary>
                     {errorMessage && (
-                      <p className="text-danger mt-1 text-xs">{errorMessage}</p>
+                      <p className="text-danger-ink mt-1 text-xs">
+                        {errorMessage}
+                      </p>
                     )}
                   </div>
                 );
@@ -284,7 +284,7 @@ function RouteComponent() {
                   {toField.state.value.map((_, index) => (
                     <div
                       key={index}
-                      className="bg-default/60 mb-2 rounded-lg p-3"
+                      className="bg-surface rounded-control mb-2 p-3"
                     >
                       <div className="flex items-center justify-between">
                         <p className="text-muted text-xs">
@@ -336,7 +336,7 @@ function RouteComponent() {
                                 />
                               </AsyncBoundary>
                               {errorMessage && (
-                                <p className="text-danger mt-1 text-xs">
+                                <p className="text-danger-ink mt-1 text-xs">
                                   {errorMessage}
                                 </p>
                               )}
@@ -374,7 +374,7 @@ function RouteComponent() {
                                 </InputGroup>
                               </TextField>
                               {errorMessage && (
-                                <p className="text-danger mt-1 text-xs">
+                                <p className="text-danger-ink mt-1 text-xs">
                                   {errorMessage}
                                 </p>
                               )}

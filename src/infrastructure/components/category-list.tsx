@@ -2,7 +2,6 @@ import { CategoryTile } from "./category-tile";
 import { EditCategoryModal } from "./edit-category-modal";
 import { useCategoryActions } from "@/infrastructure/hooks";
 import {
-  Button,
   Modal,
   ScrollShadow,
   Tabs,
@@ -73,14 +72,13 @@ export const CategoryList = (props: CategoryListProps) => {
               Create a category to start organizing your spending.
             </p>
           </div>
-          <Button
-            variant="tertiary"
-            size="sm"
-            className="uppercase"
+          <button
+            type="button"
+            className="it-btn it-btn--quiet w-auto px-4"
             onClick={props.onCreate}
           >
-            Create
-          </Button>
+            Create category
+          </button>
         </div>
       </Tabs.Panel>
     );
@@ -140,20 +138,20 @@ export const CategoryList = (props: CategoryListProps) => {
               </p>
             </Modal.Body>
             <Modal.Footer>
-              <Button
-                variant="ghost"
-                className="w-full"
+              <button
+                type="button"
+                className="it-btn it-btn--quiet w-full"
                 onClick={deleteConfirmState.close}
               >
                 Cancel
-              </Button>
-              <Button
-                variant="primary"
-                className="bg-danger text-danger-foreground w-full"
+              </button>
+              <button
+                type="button"
+                className="it-btn it-btn--quiet it-btn--danger w-full"
                 onClick={handleDeleteConfirm}
               >
-                Delete
-              </Button>
+                Delete category
+              </button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

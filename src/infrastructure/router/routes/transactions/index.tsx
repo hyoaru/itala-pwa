@@ -22,7 +22,7 @@ function RouteComponent() {
   return (
     <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="font-heading text-2xl font-semibold">Activity</h1>
+        <h1 className="page-title">Activity</h1>
       </div>
       <div className="flex gap-1.5">
         {(
@@ -35,12 +35,10 @@ function RouteComponent() {
         ).map(([key, label]) => (
           <button
             key={key}
+            type="button"
+            aria-pressed={filter === key}
             onClick={() => setFilter(key)}
-            className={
-              filter === key
-                ? "bg-accent text-accent-foreground rounded-[6px] px-3 py-1.5 text-xs font-semibold"
-                : "bg-default text-muted rounded-[6px] px-3 py-1.5 text-xs"
-            }
+            className="it-chip"
           >
             {label}
           </button>

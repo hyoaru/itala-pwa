@@ -7,7 +7,7 @@ export const Footer = () => {
 
   return (
     <>
-      <div className="text-muted/40 mt-2 flex w-full items-center justify-between gap-4 text-[0.65rem] sm:text-xs">
+      <div className="text-muted/40 badge mt-2 flex w-full items-center justify-between gap-4 sm:text-xs">
         <div className="flex items-center gap-4">
           <p>Client: {version}</p>
           <p>API: {apiVersion ?? "unknown"}</p>

@@ -22,7 +22,7 @@ export const ErrorTile = ({ classNames }: ErrorTileProps) => {
       <Skeleton
         animationType="pulse"
         className={cn(
-          "bg-danger/10 h-full w-full rounded-3xl",
+          "bg-danger/10 rounded-card h-full w-full",
           classNames?.skeleton,
         )}
       />

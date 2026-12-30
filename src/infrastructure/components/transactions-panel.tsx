@@ -2,7 +2,6 @@ import { EditTransactionModal } from "./edit-transaction-modal";
 import { TransactionTile } from "./transaction-tile";
 import { useTransactionActions } from "../hooks";
 import {
-  Button,
   Modal,
   ScrollShadow,
   Tabs,
@@ -81,7 +80,7 @@ export const TransactionsPanel = (props: TransactionsPanelProps) => {
           </div>
           <Link
             to="/transactions/new"
-            className="button button--secondary uppercase"
+            className="it-btn it-btn--quiet uppercase"
           >
             Create
           </Link>
@@ -148,20 +147,20 @@ export const TransactionsPanel = (props: TransactionsPanelProps) => {
               </p>
             </Modal.Body>
             <Modal.Footer>
-              <Button
-                variant="ghost"
-                className="w-full"
+              <button
+                type="button"
+                className="it-btn it-btn--quiet w-full"
                 onClick={deleteConfirmState.close}
               >
                 Cancel
-              </Button>
-              <Button
-                variant="primary"
-                className="bg-danger text-danger-foreground w-full"
+              </button>
+              <button
+                type="button"
+                className="it-btn it-btn--quiet it-btn--danger w-full"
                 onClick={handleDeleteConfirm}
               >
-                Delete
-              </Button>
+                Delete transaction
+              </button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

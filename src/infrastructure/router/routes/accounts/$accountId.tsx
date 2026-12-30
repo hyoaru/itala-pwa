@@ -45,18 +45,15 @@ function RouteComponent() {
 
   return (
     <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-4">
-      <Link
-        to="/accounts"
-        className="button button--icon button--secondary w-max"
-      >
+      <Link to="/accounts" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
         <ArrowLeft className="" />
       </Link>
       <div>
-        <h1 className="font-heading text-2xl font-semibold">
+        <h1 className="page-title">
           {account.name}{" "}
           <span className="text-muted text-sm font-normal">· {type}</span>
         </h1>
-        <p className="font-heading text-3xl font-semibold">₱{balance}</p>
+        <p className="detail-amount">₱{balance}</p>
       </div>
       <div className="flex-1">
         <AsyncBoundary>

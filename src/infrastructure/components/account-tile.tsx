@@ -2,6 +2,8 @@ import type { Account } from "@/domain/entities";
 import { Button, Popover, useOverlayState } from "@heroui/react";
 import { Archive, Ellipsis, Pencil } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { AccountIcon } from "./ui/account-icon";
+import { accountIconKeyFor } from "./ui/account-icon-key";
 
 interface AccountTileProps {
   account: Account;
@@ -25,17 +27,18 @@ export const AccountTile = (props: AccountTileProps) => {
   });
 
   return (
-    <div className="hover:bg-default/50 flex items-center justify-between gap-4 rounded-lg px-4 py-3">
+    <div className="it-row">
       <Link
         to="/accounts/$accountId"
         params={{ accountId: props.account.id }}
-        className="flex min-w-0 flex-1 items-center justify-between gap-4"
+        className="flex min-w-0 flex-1 items-center gap-3"
       >
-        <p className="truncate font-medium">{props.account.name}</p>
-        <span className="flex items-baseline gap-1.5">
-          <span className="font-heading text-sm font-semibold">₱{balance}</span>
-          <span className="text-muted text-xs">{type}</span>
+        <AccountIcon icon={accountIconKeyFor(props.account.name)} />
+        <span className="it-row__copy">
+          <span className="it-row__title">{props.account.name}</span>
+          <span className="it-row__meta capitalize">{type}</span>
         </span>
+        <span className="it-row__amount">₱{balance}</span>
       </Link>
 
       <Popover isOpen={popoverState.isOpen} onOpenChange={popoverState.setOpen}>
@@ -66,7 +69,7 @@ export const AccountTile = (props: AccountTileProps) => {
             <Button
               size="sm"
               variant="ghost"
-              className="text-danger w-full justify-start gap-2"
+              className="text-danger-ink w-full justify-start gap-2"
               onClick={() => {
                 popoverState.close();
                 props.onDelete(props.account);

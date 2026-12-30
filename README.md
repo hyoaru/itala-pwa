@@ -55,6 +55,7 @@ itala-pwa/
 │       ├── logger/                   # Console logger adapter
 │       ├── container.ts              # Axios client with auth interceptor
 │       ├── app.tsx                   # Root app component
+│       ├── styles/                   # Itala design tokens + shared component classes
 │       └── globals.css               # Tailwind + HeroUI + theme CSS
 ├── docs/assets/                    # Architecture diagrams
 ├── public/                           # PWA icons and static assets

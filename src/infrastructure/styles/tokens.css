@@ -1,0 +1,214 @@
+/* Itala design tokens — source: Projects/Itala/Design System/tokens.css (snapshot 2026-12-29).
+   Font faces come from the @fontsource-variable packages imported in src/main.tsx. */
+/* Itala — generated from tokens.json */
+:root,
+[data-theme="light"] {
+  --background: #ffffff; /* Primary page and screen ground in light and dark themes. */
+  --surface: #f5f5f6; /* Quiet controls and secondary panels on the `background` ground. */
+  --ink: #11181c; /* Primary text, headings, and the fill of ink primary buttons. */
+  --on-ink: #ffffff; /* Labels and icons on `ink` fills (primary buttons and ink controls). */
+  --hero: #211d19; /* Warm charcoal fill for the Home balance hero, the empty First-run hero card and the First-run primary CTA. */
+  --on-hero: #f4efe6; /* Bone copy, figures, titles and CTA labels on `hero` fills. */
+  --hero-muted: #c9bdad; /* Secondary labels and quiet metadata on `hero`. */
+  --muted: #6b6b73; /* Secondary labels and helper copy on `background` or `surface`. */
+  --accent: #e1f138; /* Lime primary action, active Home tile, SlideToSave thumb, Entry recorded seal, and the 8px lime baseline edge on a hero card that has transactions (omitted on the empty First run). */
+  --accent-jiya: #ff62fc; /* Jiya mode pink accent: replaces `accent` when `data-mode="jiya"` is set. Owner-only; never the default. */
+  --on-accent: #11181c; /* Text and check/icon on `accent` or `accent-jiya` fills; never use lime as small text on white. */
+  --line: #e2e8f0; /* Control borders, quiet separators, and the saved seal outline. */
+  --line-note: #cbd5e1; /* Underlines and low-emphasis dashed affordances. */
+  --divider: #f5f5f6; /* Thin separators between Browse rows. */
+  --money-in: #2f7a45; /* Incoming amounts and positive account figures. */
+  --danger: #ff383c; /* Error and destructive signal for icons and marks; use `danger-ink` for small destructive text. */
+  --danger-soft: #fff0f0; /* Soft red background for destructive buttons and destructive notices; pair with `danger-ink`. */
+  --danger-ink: #c4262b; /* Destructive button label and icon text; clears 4.5:1 on `danger-soft` and `background` in both themes. */
+  --focus: #11181c; /* Two-pixel keyboard focus ring with a two-pixel offset. */
+  --scrim: rgba(
+    17,
+    24,
+    28,
+    0.45
+  ); /* 45% ink veil only where the prototype dims a surface. */
+  --flat: none; /* Every card, button, chip and badge. Do not add shadows or blur filters. */
+}
+[data-theme="dark"] {
+  --background: #000000;
+  --surface: #0d0d0e;
+  --ink: #f5f5f6;
+  --on-ink: #000000;
+  --hero: #171411;
+  --muted: #9f9fa9;
+  --accent: #a2af00;
+  --on-accent: #000000;
+  --line: #28282c;
+  --line-note: #3f3f46;
+  --divider: #1a1a1d;
+  --money-in: #6cc08a;
+  --danger: #db3b3e;
+  --danger-soft: #2a1517;
+  --danger-ink: #ff8a8d;
+  --focus: #f5f5f6;
+}
+:root {
+  --space-1: 4px; /* Icon gaps, compact offsets, and the spacing base. */
+  --space-1-5: 6px; /* Tight paired controls and compact filter gaps. */
+  --space-2: 8px; /* Small stacks, icon-label gaps, and button spacing. */
+  --space-2-5: 10px; /* Form and field grouping gaps. */
+  --space-3: 12px; /* Compact section offsets and row details. */
+  --space-3-5: 14px; /* Card inset and control padding. */
+  --space-4: 16px; /* Standard inner padding and screen gutters. */
+  --space-5: 20px; /* Screen bottom padding and comfortable content gaps. */
+  --space-5-5: 22px; /* Record, Browse, and Detail screen side padding. */
+  --space-6: 24px; /* Section breathing room and screen group spacing. */
+  --space-7: 28px; /* Sign-in brand-to-content breathing room. */
+  --r-small: 10px; /* Transaction marks, small interactive surfaces, and quiet links. */
+  --r-control: 14px; /* Fields, buttons, filters, and segmented controls. */
+  --r-card: 20px; /* Hero balance, grouped panels, and confirmation cards. */
+  --tap-min: 44px; /* Minimum touch height for links, buttons, and accessible hit areas. */
+  --phone-width: 390px; /* Prototype phone frame width. */
+  --phone-height: 844px; /* Prototype phone frame height. */
+  --screen-gutter: 23px; /* Standard horizontal content padding in the phone screens. */
+  --screen-bottom: 20px; /* Screen content bottom padding where the prototype uses it. */
+  --ease-out-strong: cubic-bezier(
+    0.23,
+    1,
+    0.32,
+    1
+  ); /* Saved-panel seal and copy entrance curve. */
+  --duration-confirm: 400ms; /* Seal and copy entrance duration, under half a second. */
+  --delay-confirm-1: 60ms; /* Entry recorded eyebrow entrance delay. */
+  --delay-confirm-2: 100ms; /* Saved amount entrance delay. */
+  --delay-confirm-3: 140ms; /* Entry metadata entrance delay. */
+  --delay-confirm-4: 180ms; /* Optional note entrance delay. */
+  --duration-press: 120ms; /* Short pressed-state feedback on buttons. */
+  --duration-fast: 160ms; /* Quick color and opacity changes. */
+  --duration-reduced: 0ms; /* Instant appearance under `prefers-reduced-motion: reduce`. */
+  --font-sans: "DM Sans Variable", "DM Sans", sans-serif;
+  --font-heading: "Space Grotesk Variable", "Space Grotesk", sans-serif;
+  --font-jiya: "Baloo 2 Variable", "Baloo 2", sans-serif;
+  --text-display: 600 39px/1.08 var(--font-heading); /* Home hero balance in Space Grotesk 600 with tabular numerals. */
+  --text-amount: 600 12px/1.3 var(--font-heading); /* Browse and Home row amount in Space Grotesk 600, tabular, no wrap. */
+  --text-detail-amount: 600 29px/1.2 var(--font-heading); /* Centered figure on the Detail screen. */
+  --text-saved-amount: 600 50px/1.08 var(--font-heading); /* Entry recorded figure; use `money-in` for positive values. */
+  --text-login-title: 600 32px/1.07 var(--font-sans); /* Sign-in headline in DM Sans 600. */
+  --text-page-title: 600 27px/1.12 var(--font-sans); /* Home and Browse title; Record and Detail may use their prototype-specific 25px and 26px sizes. */
+  --text-section-title: 600 17px/1.2 var(--font-sans); /* Section headings on Home and Browse. */
+  --text-title: 650 12px/1.35 var(--font-sans); /* Transaction names and compact list titles. */
+  --text-body: 400 13px/1.48 var(--font-sans); /* Sign-in introduction and explanatory copy. */
+  --text-label: 650 11px/1.4 var(--font-sans); /* Field labels, secondary actions, and compact account labels. */
+  --text-cap: 700 10px/1.4 var(--font-sans); /* Date groups and short section caps. */
+  --text-eyebrow: 700 10px/1.4 var(--font-sans); /* Confirmation screen status heading. */
+  --text-badge: 600 10px/1.4 var(--font-sans); /* Text-only compact status label; do not make a pill or standalone Badge component. */
+  --text-jiya-title: 600 20px/1.3 var(--font-jiya); /* Owner-only title when `data-mode=jiya` is explicitly selected; uses the pink accent alongside it. */
+}
+.display {
+  font-family: var(--font-heading);
+  font-size: 39px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.amount {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.detail-amount {
+  font-family: var(--font-heading);
+  font-size: 29px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.saved-amount {
+  font-family: var(--font-heading);
+  font-size: 50px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.login-title {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 1.07;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+.page-title {
+  font-family: var(--font-sans);
+  font-size: 27px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.section-title {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.48;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.cap {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.badge {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.jiya-title {
+  font-family: var(--font-jiya);
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Owner-only Jiya mode swaps the accent for pink and sets titles in Baloo 2. */
+[data-mode="jiya"] {
+  --accent: var(--accent-jiya);
+}
+
+[data-mode="jiya"] .login-title,
+[data-mode="jiya"] .page-title,
+[data-mode="jiya"] .section-title,
+[data-mode="jiya"] .jiya-title {
+  font-family: var(--font-jiya);
+}

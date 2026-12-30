@@ -81,7 +81,7 @@ function RouteComponent() {
                 <Popover.Dialog className="p-1">
                   <Popover.Arrow />
                   {isAllowedUser && modes.length > 1 && (
-                    <div className="flex gap-1 rounded-2xl px-1 pb-1">
+                    <div className="rounded-control flex gap-1 px-1 pb-1">
                       {modes.map((mode) => (
                         <Button
                           key={mode.id}
@@ -97,7 +97,7 @@ function RouteComponent() {
                       ))}
                     </div>
                   )}
-                  <div className="flex gap-1 rounded-2xl px-1 pb-1">
+                  <div className="rounded-control flex gap-1 px-1 pb-1">
                     {[
                       { id: "system" as const, icon: Monitor },
                       { id: "light" as const, icon: Sun },
@@ -120,7 +120,7 @@ function RouteComponent() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-danger w-full justify-start gap-3"
+                    className="text-danger-ink w-full justify-start gap-3"
                     onClick={onSignOut}
                   >
                     <LogOut />
@@ -152,16 +152,14 @@ function RouteComponent() {
             </Popover>
             <Link
               to="/transactions/new"
-              className="button button--primary w-full font-semibold"
+              className="it-btn it-btn--lime w-full font-semibold"
             >
               Record
             </Link>
           </div>
         </div>
         <div className="flex flex-1 flex-col space-y-3 lg:min-h-[70vh]">
-          <p className="font-heading shrink text-sm font-medium">
-            Recent activity
-          </p>
+          <p className="section-title shrink">Recent activity</p>
           <AsyncBoundary>
             <RecentActivityPreview accountId={selectedAccountId} />
           </AsyncBoundary>

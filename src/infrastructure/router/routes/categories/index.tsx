@@ -36,7 +36,7 @@ function RouteComponent() {
     <>
       <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-y-3">
         <div className="flex w-full items-center justify-between">
-          <Link to="/" className="button button--icon button--secondary">
+          <Link to="/" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
             <ArrowLeft className="" />
           </Link>
           <Button
@@ -50,7 +50,7 @@ function RouteComponent() {
 
         <div className="flex w-full flex-1 flex-col gap-y-3">
           <div className="strink flex min-h-0 flex-col items-center">
-            <p className="font-heading text-2xl font-medium">Categories</p>
+            <p className="page-title">Categories</p>
             <p className="text-muted text-center text-sm">
               Keep your spending organized with categories that fit your life.
             </p>
