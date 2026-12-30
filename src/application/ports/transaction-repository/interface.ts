@@ -1,5 +1,10 @@
 import type { Transaction } from "@/domain/entities";
-import type { TransactionType } from "@/domain/value-objects";
+import type {
+  TransactionDisplayKind,
+  TransactionType,
+} from "@/domain/value-objects";
+
+export type { TransactionDisplayKind };
 
 export interface TransactionQuery {
   type?: TransactionType;
@@ -26,9 +31,6 @@ export interface CreateTransactionInput {
   postings: TransactionPostingInput[];
   idempotencyKey: string;
 }
-
-export type TransactionDisplayKind =
-  "expense" | "income" | "transfer" | "split";
 
 export interface CreatedTransactionSummary {
   id: string;

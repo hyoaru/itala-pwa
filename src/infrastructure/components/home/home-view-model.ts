@@ -1,25 +1,14 @@
 import type { Account, Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
-import { accountIconKeyFor, type AccountIconKey } from "../ui/account-icon-key";
+import {
+  ACCOUNT_TYPE_LABELS,
+  accountIconKeyFor,
+  accountTypeFor,
+  type AccountIconKey,
+} from "../ui/account-icon-key";
 
-export type AccountType = "asset" | "liability" | "income" | "expense";
-
-const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  asset: "Asset",
-  liability: "Liability",
-  income: "Income",
-  expense: "Expense",
-};
-
-const ACCOUNT_TYPE_BY_NAME: Record<string, AccountType> = {
-  cash: "asset",
-  salary: "income",
-  groceries: "expense",
-  transport: "expense",
-};
-
-export const accountTypeFor = (name: string): AccountType =>
-  ACCOUNT_TYPE_BY_NAME[name.trim().toLowerCase()] ?? "asset";
+export { accountTypeFor };
+export type { AccountType } from "../ui/account-icon-key";
 
 export interface HomeHeroView {
   accountName: string;

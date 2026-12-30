@@ -69,6 +69,12 @@ export const mockTransactions = (): Transaction[] => [
     occurredAt: at("2026-11-18T00:00:00Z"),
     createdAt: at("2026-11-18T00:00:00Z"),
     updatedAt: at("2026-11-18T00:00:00Z"),
+    display: {
+      displayAmount: "8000.00",
+      displayAccountId: "mock-salary",
+      displayKind: "income",
+      displayAccountCount: 2,
+    },
   }),
   new Transaction({
     id: "mock-txn-groceries",
@@ -80,6 +86,12 @@ export const mockTransactions = (): Transaction[] => [
     occurredAt: at("2026-11-20T00:00:00Z"),
     createdAt: at("2026-11-20T00:00:00Z"),
     updatedAt: at("2026-11-20T00:00:00Z"),
+    display: {
+      displayAmount: "-1250.00",
+      displayAccountId: "mock-cash",
+      displayKind: "expense",
+      displayAccountCount: 2,
+    },
   }),
   new Transaction({
     id: "mock-txn-bus",
@@ -91,5 +103,28 @@ export const mockTransactions = (): Transaction[] => [
     occurredAt: at("2026-11-15T00:00:00Z"),
     createdAt: at("2026-11-15T00:00:00Z"),
     updatedAt: at("2026-11-15T00:00:00Z"),
+    display: {
+      displayAmount: "-250.00",
+      displayAccountId: "mock-cash",
+      displayKind: "expense",
+      displayAccountCount: 2,
+    },
+  }),
+  new Transaction({
+    id: "mock-txn-split",
+    amount: "850",
+    type: TransactionType.Expense,
+    accountId: "mock-cash",
+    categoryId: "",
+    description: "Split",
+    occurredAt: at("2026-11-12T00:00:00Z"),
+    createdAt: at("2026-11-12T00:00:00Z"),
+    updatedAt: at("2026-11-12T00:00:00Z"),
+    display: {
+      displayAmount: "-850.00",
+      displayAccountId: "mock-cash",
+      displayKind: "split",
+      displayAccountCount: 3,
+    },
   }),
 ];

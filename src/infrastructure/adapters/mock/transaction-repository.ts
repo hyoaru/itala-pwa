@@ -132,6 +132,12 @@ export class MockTransactionRepository implements TransactionRepository {
         occurredAt: new Date(`${input.occurredAt}T00:00:00Z`),
         createdAt: now,
         updatedAt: now,
+        display: {
+          displayAmount: summary.displayAmount,
+          displayAccountId: summary.displayAccountId,
+          displayKind: summary.displayKind,
+          displayAccountCount: summary.displayAccountCount,
+        },
       }),
     );
     this.idempotency.set(input.idempotencyKey, { hash, id });
@@ -194,10 +200,13 @@ export class MockTransactionRepository implements TransactionRepository {
       id: transaction.id,
       description: transaction.description,
       occurredAt: transaction.occurredAt.toISOString().slice(0, 10),
-      displayAmount: transaction.amount,
-      displayAccountId: transaction.accountId,
-      displayKind: transaction.type === "income" ? "income" : "expense",
-      displayAccountCount: 2,
+      displayAmount: transaction.display?.displayAmount ?? transaction.amount,
+      displayAccountId:
+        transaction.display?.displayAccountId ?? transaction.accountId,
+      displayKind:
+        transaction.display?.displayKind ??
+        (transaction.type === "income" ? "income" : "expense"),
+      displayAccountCount: transaction.display?.displayAccountCount ?? 2,
     };
   }
 

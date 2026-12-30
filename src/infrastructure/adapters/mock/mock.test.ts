@@ -106,11 +106,23 @@ describe("mock adapters", () => {
   it("filters the activity list", async () => {
     const transactions = withAccounts();
     const expenses = await transactions.find({ type: "expense" });
-    expect(expenses.items).toHaveLength(2);
+    expect(expenses.items).toHaveLength(3);
     const cash = await transactions.find({ accountId: "mock-cash" });
-    expect(cash.items).toHaveLength(2);
+    expect(cash.items).toHaveLength(3);
     const salary = await transactions.find({ accountId: "mock-salary" });
     expect(salary.items).toHaveLength(1);
+  });
+
+  it("seeds the November split with its display summary", async () => {
+    const transactions = withAccounts();
+    const split = await transactions.findOne("mock-txn-split");
+    expect(split.description).toBe("Split");
+    expect(split.display).toEqual({
+      displayAmount: "-850.00",
+      displayAccountId: "mock-cash",
+      displayKind: "split",
+      displayAccountCount: 3,
+    });
   });
 
   it("creates and deletes an account", async () => {

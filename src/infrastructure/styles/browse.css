@@ -1,0 +1,129 @@
+/* Browse screen layout from the design guides. Component styles live in components.css. */
+.browse-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 86px;
+  background: var(--background);
+}
+.browse-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.browse-scroll::-webkit-scrollbar {
+  display: none;
+}
+.browse-pad {
+  padding: 11px var(--space-5-5) var(--screen-bottom);
+}
+.browse-loading {
+  height: 420px;
+}
+.browse-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+.browse-wordmark {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.browse-month-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+.browse-greeting {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.browse-title-row {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-2-5);
+}
+.browse-title-row .page-title {
+  font-size: 28px;
+}
+.browse-view-switch {
+  display: flex;
+  gap: 18px;
+  margin: 13px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.browse-view-switch button {
+  display: grid;
+  min-height: var(--tap-min);
+  place-items: center;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+.browse-view-switch button[aria-pressed="true"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+.browse-filter-row {
+  display: flex;
+  gap: var(--space-1-5);
+  margin: var(--space-2-5) 0;
+}
+.browse-date-group {
+  margin: 11px 0 2px;
+  color: var(--muted);
+}
+.browse-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.browse-list .it-row {
+  min-height: 59px;
+}
+.browse-activity-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.browse-activity-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-small);
+}
+.browse-empty-block {
+  margin-top: 11px;
+  padding: var(--space-3-5) var(--space-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.browse-empty-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.browse-empty-copy {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
