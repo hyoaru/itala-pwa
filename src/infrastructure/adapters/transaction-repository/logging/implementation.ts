@@ -3,6 +3,8 @@ import {
   type CreateTransactionInput,
   type ReversedTransactionSummary,
   type ReverseTransactionInput,
+  type ReversedTransactionPage,
+  type ReversedTransactionQuery,
   type TransactionPage,
   type TransactionQuery,
   type TransactionRepository,
@@ -55,10 +57,10 @@ export class LoggingTransactionRepository implements TransactionRepository {
     }
   }
 
-  public async findOne(id: string): Promise<Transaction> {
+  public async findOne(id: string, occurredAt?: string): Promise<Transaction> {
     try {
-      logger.debug("Finding transaction", { id });
-      const result = await this.inner.findOne(id);
+      logger.debug("Finding transaction", { id, occurredAt });
+      const result = await this.inner.findOne(id, occurredAt);
       logger.info("Transaction found", { id });
       return result;
     } catch (error) {
@@ -75,6 +77,20 @@ export class LoggingTransactionRepository implements TransactionRepository {
       return result;
     } catch (error) {
       this.logFailure("Failed to find transactions", { query }, error);
+      throw error;
+    }
+  }
+
+  public async findReversed(
+    query?: ReversedTransactionQuery,
+  ): Promise<ReversedTransactionPage> {
+    try {
+      logger.debug("Finding reversed transactions", { query });
+      const result = await this.inner.findReversed(query);
+      logger.info("Reversed transactions found", { query });
+      return result;
+    } catch (error) {
+      this.logFailure("Failed to find reversed transactions", { query }, error);
       throw error;
     }
   }

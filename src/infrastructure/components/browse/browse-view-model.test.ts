@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { mockReversedActivityPairs } from "@/infrastructure/adapters/mock/reversed-activity";
+import type { ReversedTransactionRow } from "@/domain/entities";
+import { Transaction } from "@/domain/entities";
+import { TransactionType } from "@/domain/value-objects";
 import {
   mockAccounts,
   mockTransactions,
 } from "@/infrastructure/adapters/mock/seed";
-import { buildBrowseView, visibleReversedPairs } from "./browse-view-model";
+import { buildBrowseView } from "./browse-view-model";
 
 const pickRows = (
   rows: ReturnType<typeof buildBrowseView>["rowsByFilter"]["all"],
@@ -17,12 +19,53 @@ const pickRows = (
     incoming: row.incoming,
   }));
 
+const reversedRows = (): ReversedTransactionRow[] => [
+  {
+    id: "mock-reversed-groceries",
+    transactionId: "mock-reversed-groceries",
+    description: "Weekly groceries",
+    occurredAt: new Date("2026-11-20T00:00:00Z"),
+    displayAmount: "-1250.00",
+    displayAccountId: "mock-cash",
+    displayAccount: {
+      id: "mock-cash",
+      name: "Cash",
+      type: "asset",
+      icon: "cash",
+    },
+    displayKind: "expense",
+    displayAccountCount: 2,
+    rowType: "original",
+    reversedByTransactionId: "mock-reversed-groceries-reversal",
+    reversedByOccurredAt: new Date("2026-11-22T00:00:00Z"),
+  },
+  {
+    id: "mock-reversed-groceries-reversal",
+    transactionId: "mock-reversed-groceries-reversal",
+    description: "Weekly groceries",
+    occurredAt: new Date("2026-11-22T00:00:00Z"),
+    displayAmount: "1250.00",
+    displayAccountId: "mock-cash",
+    displayAccount: {
+      id: "mock-cash",
+      name: "Cash",
+      type: "asset",
+      icon: "cash",
+    },
+    displayKind: "reversal",
+    displayAccountCount: 2,
+    rowType: "reversal",
+    reversesTransactionId: "mock-reversed-groceries",
+    reversesOccurredAt: new Date("2026-11-20T00:00:00Z"),
+  },
+];
+
 describe("browse view model", () => {
   it("builds guide 05's newest-first November rows with display account icons", () => {
     const view = buildBrowseView(
       mockAccounts(),
       mockTransactions(),
-      mockReversedActivityPairs(),
+      reversedRows(),
     );
 
     expect(view.monthLabel).toBe("November 2026");
@@ -63,7 +106,7 @@ describe("browse view model", () => {
     const view = buildBrowseView(
       mockAccounts(),
       mockTransactions(),
-      mockReversedActivityPairs(),
+      reversedRows(),
     );
 
     expect(view.rowsByFilter.out.map((row) => row.title)).toEqual([
@@ -74,11 +117,11 @@ describe("browse view model", () => {
     expect(view.rowsByFilter.splits.map((row) => row.title)).toEqual(["Split"]);
   });
 
-  it("pairs reversed originals and reversals only in the Reversed view", () => {
+  it("renders reversed originals and reversals only in the Reversed view from link timestamps", () => {
     const view = buildBrowseView(
       mockAccounts(),
       mockTransactions(),
-      mockReversedActivityPairs(),
+      reversedRows(),
     );
 
     expect(pickRows(view.rowsByFilter.reversed)).toEqual([
@@ -108,12 +151,52 @@ describe("browse view model", () => {
     }
   });
 
-  it("keeps reversed rows empty when there is no activity to pair", () => {
-    const empty = buildBrowseView(
-      [],
-      [],
-      visibleReversedPairs([], mockReversedActivityPairs()),
-    );
+  it("uses backend display_account metadata with type defaults and Deleted account fallback", () => {
+    const transaction = new Transaction({
+      id: "txn-1",
+      amount: "-100.00",
+      type: TransactionType.Expense,
+      accountId: "expense-id",
+      categoryId: "",
+      description: "Rice",
+      occurredAt: new Date("2026-11-21T00:00:00Z"),
+      createdAt: new Date("2026-11-21T00:00:00Z"),
+      updatedAt: new Date("2026-11-21T00:00:00Z"),
+      display: {
+        displayAmount: "-100.00",
+        displayAccountId: "expense-id",
+        displayKind: "expense",
+        displayAccountCount: 2,
+        displayAccount: {
+          id: "expense-id",
+          name: "Groceries",
+          type: "expense",
+        },
+      },
+    });
+    const deletedRow: ReversedTransactionRow = {
+      ...reversedRows()[0],
+      id: "txn-deleted",
+      transactionId: "txn-deleted",
+      displayAccountId: "deleted-id",
+      displayAccount: undefined,
+    };
+
+    const view = buildBrowseView([], [transaction], [deletedRow]);
+
+    expect(view.rowsByFilter.all[0]).toMatchObject({
+      title: "Rice",
+      metaLabel: "Nov 21 · Groceries",
+      icon: "receipt",
+    });
+    expect(view.rowsByFilter.reversed[0]).toMatchObject({
+      metaLabel: "Nov 20 · Deleted account · Reversed Nov 22",
+      icon: "wallet",
+    });
+  });
+
+  it("keeps all views empty when there is no activity or reversed history", () => {
+    const empty = buildBrowseView([], [], []);
 
     expect(empty.monthLabel).toBeTruthy();
     for (const rows of Object.values(empty.rowsByFilter)) {

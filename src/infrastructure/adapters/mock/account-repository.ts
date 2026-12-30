@@ -10,7 +10,7 @@ import {
   AccountNotFoundError,
   AccountValidationError,
 } from "@/application/ports/account-repository";
-import { Account } from "@/domain/entities";
+import { Account, type AccountDisplayMetadata } from "@/domain/entities";
 import { isAccountType } from "@/domain/value-objects";
 import { mockAccounts } from "./seed";
 
@@ -37,6 +37,17 @@ export class MockAccountRepository implements AccountRepository {
 
   public getAccountType(id: string): string | undefined {
     return this.types.get(id);
+  }
+
+  public getDisplayAccount(id: string): AccountDisplayMetadata | undefined {
+    const account = this.accounts.find((item) => item.id === id);
+    if (!account) return undefined;
+    return {
+      id: account.id,
+      name: account.name,
+      type: account.type ?? "asset",
+      icon: account.icon,
+    };
   }
 
   private liveAccounts(): Account[] {

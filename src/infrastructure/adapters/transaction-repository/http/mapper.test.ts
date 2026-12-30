@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import {
+  toReversedTransaction,
   toTransaction,
   transactionTypeFromServer,
   transactionTypeToServer,
@@ -94,5 +95,158 @@ describe("transaction repository http mapper", () => {
     expect(original.reversedByOccurredAt).toEqual(
       new Date("2026-11-22T00:00:00.000Z"),
     );
+  });
+
+  it("maps L2 summary display fields and display_account metadata", () => {
+    const transaction = toTransaction({
+      id: "txn-1",
+      transaction_id: "txn-1",
+      description: "Weekly groceries",
+      occurred_at: "2026-11-20T01:41:00Z",
+      display_amount: "-1250.00",
+      display_account_id: "cash-id",
+      display_account: {
+        id: "cash-id",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+      display_kind: "expense",
+      display_account_count: 2,
+    });
+
+    expect(transaction.display).toEqual({
+      displayAmount: "-1250.00",
+      displayAccountId: "cash-id",
+      displayKind: "expense",
+      displayAccountCount: 2,
+      displayAccount: {
+        id: "cash-id",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+    });
+    expect(transaction.type).toBe(TransactionType.Expense);
+    expect(transaction.amount).toBe("1250.00");
+    expect(transaction.accountId).toBe("cash-id");
+  });
+
+  it("keeps display_account absent when the account metadata is missing", () => {
+    const transaction = toTransaction({
+      id: "txn-2",
+      description: "Old entry",
+      occurred_at: "2026-11-20T01:41:00Z",
+      display_amount: "-50.00",
+      display_account_id: "missing-id",
+      display_kind: "expense",
+      display_account_count: 2,
+    });
+
+    expect(transaction.display?.displayAccount).toBeUndefined();
+    expect(transaction.display?.displayAccountId).toBe("missing-id");
+  });
+
+  it("maps L4 detail postings with account metadata and derives display", () => {
+    const transaction = toTransaction({
+      id: "txn-original",
+      description: "Weekly groceries",
+      occurred_at: "2026-11-20T01:41:00Z",
+      created_at: "2026-11-20T01:41:00Z",
+      reversed_at: "2026-11-22T00:00:00Z",
+      reversed_by_transaction_id: "txn-reversal",
+      reversed_by_occurred_at: "2026-11-22T00:00:00Z",
+      postings: [
+        {
+          id: "posting-1",
+          account_id: "cash-id",
+          account: { id: "cash-id", name: "Cash", type: "asset" },
+          amount: "-1250.00",
+        },
+        {
+          id: "posting-2",
+          account_id: "groceries-id",
+          account: {
+            id: "groceries-id",
+            name: "Groceries",
+            type: "expense",
+            icon: "basket",
+          },
+          amount: "1250.00",
+        },
+      ],
+    });
+
+    expect(transaction.postings).toEqual([
+      {
+        accountId: "cash-id",
+        amount: "-1250.00",
+        account: {
+          id: "cash-id",
+          name: "Cash",
+          type: "asset",
+          icon: undefined,
+        },
+      },
+      {
+        accountId: "groceries-id",
+        amount: "1250.00",
+        account: {
+          id: "groceries-id",
+          name: "Groceries",
+          type: "expense",
+          icon: "basket",
+        },
+      },
+    ]);
+    expect(transaction.display).toMatchObject({
+      displayAmount: "-1250.00",
+      displayAccountId: "cash-id",
+      displayKind: "expense",
+      displayAccountCount: 2,
+    });
+    expect(transaction.reversedByTransactionId).toBe("txn-reversal");
+    expect(transaction.reversedByOccurredAt).toEqual(
+      new Date("2026-11-22T00:00:00Z"),
+    );
+  });
+
+  it("maps reversed rows with link timestamps and display_account metadata", () => {
+    const row = toReversedTransaction({
+      id: "txn-1",
+      transaction_id: "txn-1",
+      description: "Weekly groceries",
+      occurred_at: "2026-11-20T01:41:00Z",
+      display_amount: "-1250.00",
+      display_account_id: "cash-id",
+      display_account: { id: "cash-id", name: "Cash", type: "asset" },
+      display_kind: "expense",
+      display_account_count: 2,
+      row_type: "original",
+      reversed_by_transaction_id: "txn-2",
+      reversed_by_occurred_at: "2026-11-22T00:00:00Z",
+    });
+
+    expect(row).toEqual({
+      id: "txn-1",
+      transactionId: "txn-1",
+      description: "Weekly groceries",
+      occurredAt: new Date("2026-11-20T01:41:00Z"),
+      displayAmount: "-1250.00",
+      displayAccountId: "cash-id",
+      displayAccount: {
+        id: "cash-id",
+        name: "Cash",
+        type: "asset",
+        icon: undefined,
+      },
+      displayKind: "expense",
+      displayAccountCount: 2,
+      rowType: "original",
+      reversedByTransactionId: "txn-2",
+      reversedByOccurredAt: new Date("2026-11-22T00:00:00Z"),
+      reversesTransactionId: undefined,
+      reversesOccurredAt: undefined,
+    });
   });
 });

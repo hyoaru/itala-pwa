@@ -1,6 +1,8 @@
 import type {
   CreatedTransactionSummary,
   CreateTransactionInput,
+  ReversedTransactionPage,
+  ReversedTransactionQuery,
   ReversedTransactionSummary,
   ReverseTransactionInput,
   TransactionPage,
@@ -23,12 +25,18 @@ export class DecoratedTransactionRepository implements TransactionRepository {
     return this.inner.create(input);
   }
 
-  public async findOne(id: string): Promise<Transaction> {
-    return this.inner.findOne(id);
+  public async findOne(id: string, occurredAt?: string): Promise<Transaction> {
+    return this.inner.findOne(id, occurredAt);
   }
 
   public async find(query?: TransactionQuery): Promise<TransactionPage> {
     return this.inner.find(query);
+  }
+
+  public async findReversed(
+    query?: ReversedTransactionQuery,
+  ): Promise<ReversedTransactionPage> {
+    return this.inner.findReversed(query);
   }
 
   public async update(

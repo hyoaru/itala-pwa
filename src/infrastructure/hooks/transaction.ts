@@ -3,6 +3,7 @@ import type {
   CreateTransactionResponse,
   DeleteTransactionRequest,
   DeleteTransactionResponse,
+  FindReversedTransactionsRequest,
   FindTransactionRequest,
   FindTransactionResponse,
   FindTransactionsRequest,
@@ -40,7 +41,7 @@ export const useTransactionActions = () => {
       }),
     findTransaction: (request: FindTransactionRequest) =>
       queryOptions({
-        queryKey: [baseKey, request.id],
+        queryKey: [baseKey, request.id, request.occurredAt ?? null],
         queryFn: (): Promise<FindTransactionResponse> => {
           return container.transaction.findOne.execute(request);
         },
@@ -50,6 +51,19 @@ export const useTransactionActions = () => {
         queryKey: [baseKey, request],
         queryFn: ({ pageParam }) =>
           container.transaction.find.execute({
+            ...request,
+            cursor: pageParam ?? undefined,
+          }),
+        initialPageParam: null as string | null,
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+      }),
+    findReversedTransactionsInfinite: (
+      request?: FindReversedTransactionsRequest,
+    ) =>
+      infiniteQueryOptions({
+        queryKey: [baseKey, "reversed", request],
+        queryFn: ({ pageParam }) =>
+          container.transaction.findReversed.execute({
             ...request,
             cursor: pageParam ?? undefined,
           }),

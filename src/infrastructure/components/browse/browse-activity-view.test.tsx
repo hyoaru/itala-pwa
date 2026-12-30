@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { mockReversedActivityPairs } from "@/infrastructure/adapters/mock/reversed-activity";
+import type { ReversedTransactionRow } from "@/domain/entities";
 import {
   mockAccounts,
   mockTransactions,
@@ -13,26 +13,76 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
     params,
+    search,
     children,
     ...rest
   }: {
     to: string;
     params?: { transactionId?: string };
+    search?: Record<string, string | undefined>;
     children?: ReactNode;
     [key: string]: unknown;
-  }) => (
-    <a
-      href={
-        params?.transactionId ? `/transactions/${params.transactionId}` : to
-      }
-      {...rest}
-    >
-      {children}
-    </a>
-  ),
+  }) => {
+    const query = search?.occurred_at
+      ? `?occurred_at=${encodeURIComponent(search.occurred_at)}`
+      : "";
+    return (
+      <a
+        href={
+          params?.transactionId
+            ? `/transactions/${params.transactionId}${query}`
+            : to
+        }
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  },
 }));
 
 const noop = () => undefined;
+
+const reversedRows = (): ReversedTransactionRow[] => [
+  {
+    id: "mock-reversed-groceries",
+    transactionId: "mock-reversed-groceries",
+    description: "Weekly groceries",
+    occurredAt: new Date("2026-11-20T00:00:00Z"),
+    displayAmount: "-1250.00",
+    displayAccountId: "mock-cash",
+    displayAccount: {
+      id: "mock-cash",
+      name: "Cash",
+      type: "asset",
+      icon: "cash",
+    },
+    displayKind: "expense",
+    displayAccountCount: 2,
+    rowType: "original",
+    reversedByTransactionId: "mock-reversed-groceries-reversal",
+    reversedByOccurredAt: new Date("2026-11-22T00:00:00Z"),
+  },
+  {
+    id: "mock-reversed-groceries-reversal",
+    transactionId: "mock-reversed-groceries-reversal",
+    description: "Weekly groceries",
+    occurredAt: new Date("2026-11-22T00:00:00Z"),
+    displayAmount: "1250.00",
+    displayAccountId: "mock-cash",
+    displayAccount: {
+      id: "mock-cash",
+      name: "Cash",
+      type: "asset",
+      icon: "cash",
+    },
+    displayKind: "reversal",
+    displayAccountCount: 2,
+    rowType: "reversal",
+    reversesTransactionId: "mock-reversed-groceries",
+    reversesOccurredAt: new Date("2026-11-20T00:00:00Z"),
+  },
+];
 
 const renderEmpty = (filter: BrowseFilter = "all") =>
   renderToStaticMarkup(
@@ -79,7 +129,7 @@ describe("browse activity empty state", () => {
     const view = buildBrowseView(
       mockAccounts(),
       mockTransactions(),
-      mockReversedActivityPairs(),
+      reversedRows(),
     );
     const html = renderToStaticMarkup(
       <BrowseActivityView
@@ -96,5 +146,34 @@ describe("browse activity empty state", () => {
     expect(html).toContain("Weekly groceries");
     expect(html).toContain("−₱1,250.00");
     expect(html).not.toContain("it-empty-block");
+  });
+
+  it("renders reversed rows with meta dates and links to detail with occurred_at", () => {
+    const view = buildBrowseView(
+      mockAccounts(),
+      mockTransactions(),
+      reversedRows(),
+    );
+    const html = renderToStaticMarkup(
+      <BrowseActivityView
+        monthLabel={view.monthLabel}
+        monthName={view.monthName}
+        filter="reversed"
+        rows={view.rowsByFilter.reversed}
+        onFilterChange={noop}
+      />,
+    );
+
+    expect(html).toContain(">Nov 20 · Cash · Reversed Nov 22</span>");
+    expect(html).toContain(">Nov 22 · Cash · Reversal of Nov 20</span>");
+    expect(html).toContain("−₱1,250.00");
+    expect(html).toContain("+₱1,250.00");
+    expect(html).toContain("it-row__amount--in");
+    expect(html).toContain(
+      'href="/transactions/mock-reversed-groceries?occurred_at=2026-11-20T00%3A00%3A00.000Z"',
+    );
+    expect(html).toContain(
+      'href="/transactions/mock-reversed-groceries-reversal?occurred_at=2026-11-22T00%3A00%3A00.000Z"',
+    );
   });
 });

@@ -1,6 +1,8 @@
 import type {
   CreatedTransactionSummary,
   CreateTransactionInput,
+  ReversedTransactionPage,
+  ReversedTransactionQuery,
   ReversedTransactionSummary,
   ReverseTransactionInput,
   TransactionDisplayKind,
@@ -14,7 +16,13 @@ import {
   TransactionValidationError,
 } from "@/application/ports/transaction-repository";
 import { TransactionNotFoundError } from "@/application/ports/transaction-repository";
-import { Transaction } from "@/domain/entities";
+import {
+  deriveTransactionDisplay,
+  Transaction,
+  type AccountDisplayMetadata,
+  type ReversedTransactionRow,
+  type TransactionDisplaySummary,
+} from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import { mockReversedTransactions, mockTransactions } from "./seed";
 
@@ -59,6 +67,9 @@ export class MockTransactionRepository implements TransactionRepository {
   private resolveAccountType: (
     accountId: string,
   ) => Promise<string | undefined>;
+  private resolveDisplayAccount?: (
+    accountId: string,
+  ) => Promise<AccountDisplayMetadata | undefined>;
 
   public constructor(
     resolveAccountType: (
@@ -68,11 +79,15 @@ export class MockTransactionRepository implements TransactionRepository {
       ...mockTransactions(),
       ...mockReversedTransactions(),
     ],
+    resolveDisplayAccount?: (
+      accountId: string,
+    ) => Promise<AccountDisplayMetadata | undefined>,
   ) {
     this.transactions = [...transactions];
     this.idempotency = new Map();
     this.nextId = 1;
     this.resolveAccountType = resolveAccountType;
+    this.resolveDisplayAccount = resolveDisplayAccount;
   }
 
   public async create(
@@ -169,7 +184,7 @@ export class MockTransactionRepository implements TransactionRepository {
     return summary;
   }
 
-  public async findOne(id: string): Promise<Transaction> {
+  public async findOne(id: string, _occurredAt?: string): Promise<Transaction> {
     const transaction = this.transactions.find((item) => item.id === id);
     if (!transaction) throw new TransactionNotFoundError(id);
     return transaction;
@@ -192,6 +207,119 @@ export class MockTransactionRepository implements TransactionRepository {
       items = items.filter((item) => item.categoryId === query.categoryId);
     }
     return { items, nextCursor: null };
+  }
+
+  public async findReversed(
+    query?: ReversedTransactionQuery,
+  ): Promise<ReversedTransactionPage> {
+    const limit = query?.limit ?? 40;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 40) {
+      throw new TransactionValidationError(
+        "limit must be between 1 and 40",
+        "limit",
+      );
+    }
+    let offset = 0;
+    if (query?.cursor) {
+      if (!/^\d+$/.test(query.cursor)) {
+        throw new TransactionValidationError("invalid cursor", "cursor");
+      }
+      offset = Number(query.cursor);
+    }
+
+    const originals = this.transactions
+      .filter(
+        (item) =>
+          item.reversedAt !== undefined &&
+          item.reversedByTransactionId !== undefined,
+      )
+      .sort(
+        (left, right) => right.occurredAt.getTime() - left.occurredAt.getTime(),
+      );
+    const pairs = originals.flatMap((original) => {
+      const reversal = this.transactions.find(
+        (item) => item.id === original.reversedByTransactionId,
+      );
+      return reversal ? [{ original, reversal }] : [];
+    });
+    const pagePairs = pairs.slice(offset, offset + limit);
+    const items: ReversedTransactionRow[] = [];
+    for (const { original, reversal } of pagePairs) {
+      const originalDisplay = await this.displayFor(original);
+      const reversalDisplay = await this.displayFor(reversal);
+      const originalAccount = await this.accountMetadataFor(
+        originalDisplay.displayAccountId,
+        originalDisplay.displayAccount,
+      );
+      const reversalAccount = await this.accountMetadataFor(
+        reversalDisplay.displayAccountId,
+        reversalDisplay.displayAccount,
+      );
+      items.push(
+        {
+          id: original.id,
+          transactionId: original.id,
+          description: original.description,
+          occurredAt: original.occurredAt,
+          displayAmount: originalDisplay.displayAmount,
+          displayAccountId: originalDisplay.displayAccountId,
+          displayAccount: originalAccount,
+          displayKind: originalDisplay.displayKind,
+          displayAccountCount: originalDisplay.displayAccountCount,
+          rowType: "original",
+          reversedByTransactionId: original.reversedByTransactionId,
+          reversedByOccurredAt:
+            original.reversedByOccurredAt ?? reversal.occurredAt,
+        },
+        {
+          id: reversal.id,
+          transactionId: reversal.id,
+          description: reversal.description,
+          occurredAt: reversal.occurredAt,
+          displayAmount: reversalDisplay.displayAmount,
+          displayAccountId: reversalDisplay.displayAccountId,
+          displayAccount: reversalAccount,
+          displayKind: "reversal",
+          displayAccountCount: reversalDisplay.displayAccountCount,
+          rowType: "reversal",
+          reversesTransactionId: original.id,
+          reversesOccurredAt: original.occurredAt,
+        },
+      );
+    }
+    const nextOffset = offset + pagePairs.length;
+    return {
+      items,
+      nextCursor: nextOffset < pairs.length ? String(nextOffset) : null,
+    };
+  }
+
+  private async accountMetadataFor(
+    accountId: string,
+    fallback?: AccountDisplayMetadata,
+  ): Promise<AccountDisplayMetadata | undefined> {
+    if (this.resolveDisplayAccount) {
+      const resolved = await this.resolveDisplayAccount(accountId);
+      if (resolved) return resolved;
+    }
+    return fallback;
+  }
+
+  private async displayFor(
+    transaction: Transaction,
+  ): Promise<TransactionDisplaySummary> {
+    if (transaction.display) return transaction.display;
+    if (transaction.postings && transaction.postings.length > 0) {
+      return deriveTransactionDisplay(transaction.postings);
+    }
+    const isIncome = transaction.type === TransactionType.Income;
+    const magnitude = transaction.amount.replace(/^[+-]/, "");
+    return {
+      displayAmount: `${isIncome ? "" : "-"}${magnitude}`,
+      displayAccountId: transaction.accountId,
+      displayKind: isIncome ? "income" : "expense",
+      displayAccountCount: 2,
+    };
   }
 
   public async update(

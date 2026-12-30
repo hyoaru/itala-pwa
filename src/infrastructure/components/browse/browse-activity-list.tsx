@@ -17,6 +17,7 @@ export const BrowseActivityList = ({
         <Link
           to="/transactions/$transactionId"
           params={{ transactionId: row.transactionId }}
+          search={{ occurred_at: row.occurredAt.toISOString() }}
           className="browse-activity-link"
         >
           <span className="it-row">

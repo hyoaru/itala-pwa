@@ -20,6 +20,7 @@ export * from "./delete-account";
 export * from "./create-transaction";
 export * from "./find-transaction";
 export * from "./find-transactions";
+export * from "./find-reversed-transactions";
 export * from "./update-transaction";
 export * from "./delete-transaction";
 export * from "./reverse-transaction";

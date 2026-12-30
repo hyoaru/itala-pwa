@@ -1,4 +1,7 @@
-import { TransactionAlreadyReversedError } from "@/application/ports/transaction-repository";
+import {
+  TransactionAlreadyReversedError,
+  TransactionNotFoundError,
+} from "@/application/ports/transaction-repository";
 import {
   useDetailAccounts,
   useTransactionActions,
@@ -14,13 +17,19 @@ import { buildDetailView } from "./detail-view-model";
 
 interface TransactionDetailScreenProps {
   transactionId: string;
+  occurredAt?: string;
 }
 
 export const TransactionDetailScreen = ({
   transactionId,
+  occurredAt,
 }: TransactionDetailScreenProps) => {
   const { findTransaction, reverseTransaction } = useTransactionActions();
-  const transactionQuery = useQuery(findTransaction({ id: transactionId }));
+  const transactionQuery = useQuery({
+    ...findTransaction({ id: transactionId, occurredAt }),
+    retry: (failureCount, error) =>
+      !(error instanceof TransactionNotFoundError) && failureCount < 3,
+  });
   const accountsQuery = useDetailAccounts();
   const [reverseStatus, setReverseStatus] = useState<string>();
   const reverseMutation = useMutation({

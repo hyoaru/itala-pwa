@@ -1,8 +1,10 @@
 import type {
   Account,
+  AccountDisplayMetadata,
   Transaction,
   TransactionPosting,
 } from "@/domain/entities";
+import { deriveTransactionDisplay } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import {
   accountIconKeyFor,
@@ -38,6 +40,7 @@ export interface DetailNoticeView {
   text: string;
   linkLabel: string;
   linkTransactionId: string;
+  linkOccurredAt?: Date;
 }
 
 export type DetailReverseAction =
@@ -105,7 +108,23 @@ interface ResolvedAccount {
 const resolveAccountType = (account: Account): AccountType =>
   account.type ?? accountTypeFor(account.name);
 
-const resolveAccount = (account?: Account): ResolvedAccount => {
+const resolveAccountMetadata = (
+  metadata?: AccountDisplayMetadata,
+): ResolvedAccount => {
+  if (!metadata || metadata.name.trim().length === 0) {
+    return { name: "Deleted account" };
+  }
+  return {
+    name: metadata.name,
+    icon: resolveAccountIconKey(metadata.type, metadata.icon),
+  };
+};
+
+const resolveAccount = (
+  account?: Account,
+  metadata?: AccountDisplayMetadata,
+): ResolvedAccount => {
+  if (metadata) return resolveAccountMetadata(metadata);
   if (!account || account.name.trim().length === 0) {
     return { name: "Deleted account" };
   }
@@ -211,8 +230,24 @@ export const buildDetailView = (
   accounts: readonly Account[],
 ): DetailView => {
   const accountById = new Map(accounts.map((account) => [account.id, account]));
-  const display = activityDisplayFor(transaction);
   const isReversal = Boolean(transaction.reversesTransactionId);
+  const postings = transaction.postings?.length
+    ? transaction.postings
+    : legacyPostings(transaction);
+  const accountTypeById = new Map<string, AccountType>();
+  for (const account of accounts) {
+    accountTypeById.set(account.id, resolveAccountType(account));
+  }
+  for (const posting of postings) {
+    if (posting.account) {
+      accountTypeById.set(posting.accountId, posting.account.type);
+    }
+  }
+  const display =
+    transaction.display ??
+    (transaction.postings?.length
+      ? deriveTransactionDisplay(transaction.postings, accountTypeById)
+      : activityDisplayFor(transaction));
   const isSplit =
     display.displayKind === "split" || display.displayAccountCount > 2;
   const typeLabel = isReversal
@@ -225,12 +260,12 @@ export const buildDetailView = (
           ? "Transfer"
           : "Expense";
   const heroAmount = formatSigned(display.displayAmount);
-  const postings = transaction.postings?.length
-    ? transaction.postings
-    : legacyPostings(transaction);
 
   const postingViews: PostingView[] = postings.map((posting) => {
-    const account = resolveAccount(accountById.get(posting.accountId));
+    const account = resolveAccount(
+      accountById.get(posting.accountId),
+      posting.account,
+    );
     const amount = formatSigned(posting.amount);
     return {
       accountName: account.name,
@@ -242,7 +277,10 @@ export const buildDetailView = (
   });
 
   const lines: DetailLineView[] = postings.map((posting, index) => {
-    const account = resolveAccount(accountById.get(posting.accountId));
+    const account = resolveAccount(
+      accountById.get(posting.accountId),
+      posting.account,
+    );
     const amount = formatSigned(posting.amount);
     return {
       kind: "account",
@@ -277,6 +315,7 @@ export const buildDetailView = (
       text: "Linked to the original entry.",
       linkLabel: "View original",
       linkTransactionId: transaction.reversesTransactionId,
+      linkOccurredAt: transaction.reversesOccurredAt,
     };
   } else if (transaction.reversedByTransactionId) {
     notice = {
@@ -287,6 +326,7 @@ export const buildDetailView = (
       text: "Kept in history · removed from lists.",
       linkLabel: "View reversal",
       linkTransactionId: transaction.reversedByTransactionId,
+      linkOccurredAt: reversedDate,
     };
   }
 

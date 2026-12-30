@@ -19,6 +19,7 @@ export interface HomeHeroView {
 
 export interface HomeActivityRow {
   id: string;
+  occurredAt: Date;
   title: string;
   metaLabel: string;
   accountName: string;
@@ -87,6 +88,7 @@ export const buildHomeView = (
     const incoming = transaction.type === TransactionType.Income;
     return {
       id: transaction.id,
+      occurredAt: transaction.occurredAt,
       title: transaction.description,
       metaLabel: `${SHORT_DATE.format(transaction.occurredAt)} · ${accountName}`,
       accountName,

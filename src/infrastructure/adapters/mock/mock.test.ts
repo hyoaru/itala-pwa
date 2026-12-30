@@ -277,6 +277,75 @@ describe("mock adapters", () => {
     expect(page.items.map((item) => item.id)).not.toContain(reversal.id);
   });
 
+  it("lists reversed pairs from the mock reversed read and paginates pairs", async () => {
+    const accounts = new MockAccountRepository();
+    const transactions = new MockTransactionRepository(
+      async (id) => accounts.getAccountType(id),
+      undefined,
+      async (id) => accounts.getDisplayAccount(id),
+    );
+
+    const page = await transactions.findReversed();
+    expect(page.nextCursor).toBeNull();
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0]).toMatchObject({
+      id: "mock-reversed-groceries",
+      rowType: "original",
+      displayAmount: "-1250.00",
+      displayKind: "expense",
+      displayAccount: {
+        id: "mock-cash",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+      reversedByTransactionId: "mock-reversed-groceries-reversal",
+      reversedByOccurredAt: new Date("2026-11-22T00:00:00Z"),
+    });
+    expect(page.items[1]).toMatchObject({
+      id: "mock-reversed-groceries-reversal",
+      rowType: "reversal",
+      displayAmount: "1250.00",
+      displayKind: "reversal",
+      displayAccount: {
+        id: "mock-cash",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+      reversesTransactionId: "mock-reversed-groceries",
+      reversesOccurredAt: new Date("2026-11-20T00:00:00Z"),
+    });
+
+    const runtime = await transactions.reverse({
+      id: "mock-txn-groceries",
+      occurredAt: "2026-11-23T00:00:00Z",
+    });
+    const paged = await transactions.findReversed({ limit: 1 });
+    expect(paged.items.map((item) => item.id)).toEqual([
+      "mock-txn-groceries",
+      runtime.id,
+    ]);
+    expect(paged.nextCursor).toBeTruthy();
+    const next = await transactions.findReversed({
+      limit: 1,
+      cursor: paged.nextCursor ?? undefined,
+    });
+    expect(next.items.map((item) => item.id)).toEqual([
+      "mock-reversed-groceries",
+      "mock-reversed-groceries-reversal",
+    ]);
+    expect(next.nextCursor).toBeNull();
+  });
+
+  it("keeps reversed history empty for an empty mock store", async () => {
+    const transactions = new MockTransactionRepository(
+      async () => undefined,
+      [],
+    );
+    expect((await transactions.findReversed()).items).toEqual([]);
+  });
+
   it("serves the guide 18/19 reversed pair detail fixtures and hides them from activity", async () => {
     const transactions = withAccounts();
     const original = await transactions.findOne("mock-reversed-groceries");

@@ -5,6 +5,8 @@ import type {
   FindOneResponse,
   FindRequest,
   FindResponse,
+  ReversedRequest,
+  ReversedResponse,
   ReverseRequest,
   ReverseResponse,
   UpdateRequest,
@@ -13,6 +15,8 @@ import type { Transaction } from "@/domain/entities";
 import {
   type CreatedTransactionSummary,
   type CreateTransactionInput,
+  type ReversedTransactionPage,
+  type ReversedTransactionQuery,
   type ReversedTransactionSummary,
   type ReverseTransactionInput,
   type TransactionDisplayKind,
@@ -25,7 +29,11 @@ import {
   TransactionNotFoundError,
   TransactionValidationError,
 } from "@/application/ports/transaction-repository";
-import { toTransaction, transactionTypeToServer } from "./mapper";
+import {
+  toReversedTransaction,
+  toTransaction,
+  transactionTypeToServer,
+} from "./mapper";
 
 export class HttpTransactionRepository implements TransactionRepository {
   private httpClient: AxiosInstance;
@@ -97,15 +105,29 @@ export class HttpTransactionRepository implements TransactionRepository {
     }
   }
 
-  public async findOne(id: string): Promise<Transaction> {
+  public async findOne(id: string, occurredAt?: string): Promise<Transaction> {
     try {
-      const response = await this.httpClient.get<FindOneResponse>(
-        `/transactions/${id}`,
-      );
+      const url = `/transactions/${id}`;
+      const response = occurredAt
+        ? await this.httpClient.get<FindOneResponse>(url, {
+            params: { occurred_at: occurredAt },
+          })
+        : await this.httpClient.get<FindOneResponse>(url);
       return toTransaction(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
         throw new TransactionNotFoundError(id);
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        const data = (error.response.data ?? {}) as {
+          message?: string;
+          field?: string;
+        };
+        throw new TransactionValidationError(
+          data.message ?? "Invalid transaction lookup",
+          data.field,
+          { cause: error },
+        );
       }
       throw error;
     }
@@ -139,6 +161,41 @@ export class HttpTransactionRepository implements TransactionRepository {
       items: response.data.items.map(toTransaction),
       nextCursor: response.data.next_cursor,
     };
+  }
+
+  public async findReversed(
+    query?: ReversedTransactionQuery,
+  ): Promise<ReversedTransactionPage> {
+    const requestParams: ReversedRequest = {};
+    if (query?.limit !== undefined) {
+      requestParams.limit = query.limit;
+    }
+    if (query?.cursor) {
+      requestParams.cursor = query.cursor;
+    }
+    try {
+      const response = await this.httpClient.get<ReversedResponse>(
+        "/transactions/reversed",
+        { params: requestParams },
+      );
+      return {
+        items: response.data.items.map(toReversedTransaction),
+        nextCursor: response.data.next_cursor,
+      };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        const data = (error.response.data ?? {}) as {
+          message?: string;
+          field?: string;
+        };
+        throw new TransactionValidationError(
+          data.message ?? "Invalid reversed activity request",
+          data.field,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
   }
 
   public async update(

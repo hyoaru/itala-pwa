@@ -23,11 +23,7 @@ import {
 } from "./browse-accounts-view-model";
 import { BrowseActivityView } from "./browse-activity-view";
 import { BrowseHeader } from "./browse-header";
-import {
-  buildBrowseView,
-  visibleReversedPairs,
-  type BrowseFilter,
-} from "./browse-view-model";
+import { buildBrowseView, type BrowseFilter } from "./browse-view-model";
 
 interface BrowseContentProps {
   recordedMessage?: string;
@@ -45,7 +41,7 @@ export const BrowseContent = ({
   );
   const { findAccountsInfinite } = useAccountActions();
   const { findTransactionsInfinite } = useTransactionActions();
-  const reversedFixture = useBrowseReversedActivity();
+  const reversedActivity = useBrowseReversedActivity();
   const accountActivity = useBrowseAccountActivity(
     accountState.selectedAccountId,
   );
@@ -58,8 +54,10 @@ export const BrowseContent = ({
 
   const accounts = accountsData.pages.flatMap((page) => page.items);
   const transactions = transactionsData.pages.flatMap((page) => page.items);
-  const reversedPairs = visibleReversedPairs(transactions, reversedFixture);
-  const view = buildBrowseView(accounts, transactions, reversedPairs);
+  const reversedRows = reversedActivity.data.pages.flatMap(
+    (page) => page.items,
+  );
+  const view = buildBrowseView(accounts, transactions, reversedRows);
   const selectedActivityCopy = buildAccountActivityCopy(
     accountActivity.entries,
     accountActivity.fallbackCopy,

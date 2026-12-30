@@ -1,4 +1,4 @@
-import type { Transaction } from "@/domain/entities";
+import type { ReversedTransactionRow, Transaction } from "@/domain/entities";
 import type {
   TransactionDisplayKind,
   TransactionType,
@@ -17,6 +17,16 @@ export interface TransactionQuery {
 
 export interface TransactionPage {
   items: Transaction[];
+  nextCursor: string | null;
+}
+
+export interface ReversedTransactionQuery {
+  limit?: number;
+  cursor?: string;
+}
+
+export interface ReversedTransactionPage {
+  items: ReversedTransactionRow[];
   nextCursor: string | null;
 }
 
@@ -53,8 +63,11 @@ export interface ReversedTransactionSummary {
 
 export interface TransactionRepository {
   create(input: CreateTransactionInput): Promise<CreatedTransactionSummary>;
-  findOne(id: string): Promise<Transaction>;
+  findOne(id: string, occurredAt?: string): Promise<Transaction>;
   find(query?: TransactionQuery): Promise<TransactionPage>;
+  findReversed(
+    query?: ReversedTransactionQuery,
+  ): Promise<ReversedTransactionPage>;
   update(
     id: string,
     amount: string,

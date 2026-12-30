@@ -78,6 +78,11 @@ export const TransactionDetailView = ({
         <Link
           to="/transactions/$transactionId"
           params={{ transactionId: view.notice.linkTransactionId }}
+          search={
+            view.notice.linkOccurredAt
+              ? { occurred_at: view.notice.linkOccurredAt.toISOString() }
+              : undefined
+          }
           className="quiet-link"
         >
           {view.notice.linkLabel}

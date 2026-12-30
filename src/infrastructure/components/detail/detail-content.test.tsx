@@ -13,23 +13,32 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
     params,
+    search,
     children,
     ...rest
   }: {
     to: string;
     params?: { transactionId?: string };
+    search?: Record<string, string | undefined>;
     children?: ReactNode;
     [key: string]: unknown;
-  }) => (
-    <a
-      href={
-        params?.transactionId ? `/transactions/${params.transactionId}` : to
-      }
-      {...rest}
-    >
-      {children}
-    </a>
-  ),
+  }) => {
+    const query = search?.occurred_at
+      ? `?occurred_at=${encodeURIComponent(search.occurred_at)}`
+      : "";
+    return (
+      <a
+        href={
+          params?.transactionId
+            ? `/transactions/${params.transactionId}${query}`
+            : to
+        }
+        {...rest}
+      >
+        {children}
+      </a>
+    );
+  },
 }));
 
 const viewFor = (
@@ -92,7 +101,7 @@ describe("transaction detail markup", () => {
     expect(html).toContain(">Reversed Nov 22</p>");
     expect(html).toContain(">Kept in history · removed from lists.</p>");
     expect(html).toContain(
-      'href="/transactions/mock-reversed-groceries-reversal"',
+      'href="/transactions/mock-reversed-groceries-reversal?occurred_at=2026-11-22T00%3A00%3A00.000Z"',
     );
     expect(html).toContain("View reversal");
     expect(html).toContain("Cash pays");
@@ -113,7 +122,9 @@ describe("transaction detail markup", () => {
     expect(html).toContain('aria-label="Reversal of an earlier entry"');
     expect(html).toContain(">Reversal of Nov 20</p>");
     expect(html).toContain(">Linked to the original entry.</p>");
-    expect(html).toContain('href="/transactions/mock-reversed-groceries"');
+    expect(html).toContain(
+      'href="/transactions/mock-reversed-groceries?occurred_at=2026-11-20T00%3A00%3A00.000Z"',
+    );
     expect(html).toContain("View original");
     expect(html).toContain(">Nov 22 · Reversal</p>");
     expect(html).toContain(">+₱1,250.00</p>");

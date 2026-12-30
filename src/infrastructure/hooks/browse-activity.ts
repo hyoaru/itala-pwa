@@ -1,7 +1,7 @@
-import { mockReversedActivityPairs } from "../adapters/mock/reversed-activity";
-import type { ReversedActivityPairFixture } from "../adapters/mock/reversed-activity";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useTransactionActions } from "./transaction";
 
-// Reversed read contract is pending backend ticket 09; this seam keeps the
-// guide-17 fixture local until the read exists.
-export const useBrowseReversedActivity = (): ReversedActivityPairFixture[] =>
-  mockReversedActivityPairs();
+export const useBrowseReversedActivity = () => {
+  const { findReversedTransactionsInfinite } = useTransactionActions();
+  return useSuspenseInfiniteQuery(findReversedTransactionsInfinite());
+};

@@ -1,9 +1,14 @@
-import type { Account, Transaction } from "@/domain/entities";
+import type {
+  Account,
+  AccountDisplayMetadata,
+  ReversedTransactionRow,
+  Transaction,
+} from "@/domain/entities";
 import type { TransactionDisplayKind } from "@/domain/value-objects";
-import type { ReversedActivityPairFixture } from "@/infrastructure/adapters/mock/reversed-activity";
 import {
   accountIconKeyFor,
   accountTypeFor,
+  resolveAccountIconKey,
   type AccountIconKey,
 } from "../ui/account-icon-key";
 import { activityDisplayFor } from "./browse-activity-source";
@@ -24,6 +29,7 @@ export const BROWSE_FILTERS: readonly {
 export interface BrowseRowView {
   id: string;
   transactionId: string;
+  occurredAt: Date;
   title: string;
   metaLabel: string;
   icon: AccountIconKey;
@@ -79,25 +85,38 @@ const formatSignedAmount = (
 const resolveDisplayAccount = (
   accountById: Map<string, Account>,
   displayAccountId: string,
+  metadata?: AccountDisplayMetadata,
 ) => {
+  if (metadata) {
+    return {
+      name: metadata.name,
+      icon: resolveAccountIconKey(metadata.type, metadata.icon),
+    };
+  }
   const account = accountById.get(displayAccountId);
-  const name = account?.name ?? "Deleted account";
-  const type = accountTypeFor(name);
-  return { name, icon: accountIconKeyFor(name, type) };
+  if (!account || account.name.trim().length === 0) {
+    return {
+      name: "Deleted account",
+      icon: resolveAccountIconKey("asset"),
+    };
+  }
+  const type = account.type ?? accountTypeFor(account.name);
+  if (account.icon !== undefined) {
+    return {
+      name: account.name,
+      icon: resolveAccountIconKey(type, account.icon),
+    };
+  }
+  if (account.type) {
+    return { name: account.name, icon: resolveAccountIconKey(type) };
+  }
+  return { name: account.name, icon: accountIconKeyFor(account.name, type) };
 };
-
-// Reversed history is a local fixture until backend ticket 09; an empty
-// activity read stays empty instead of surfacing fixture rows.
-export const visibleReversedPairs = (
-  transactions: readonly Transaction[],
-  reversedPairs: readonly ReversedActivityPairFixture[],
-): readonly ReversedActivityPairFixture[] =>
-  transactions.length === 0 ? [] : reversedPairs;
 
 export const buildBrowseView = (
   accounts: readonly Account[],
   transactions: readonly Transaction[],
-  reversedPairs: readonly ReversedActivityPairFixture[],
+  reversedRows: readonly ReversedTransactionRow[],
 ): BrowseView => {
   const accountById = new Map(accounts.map((account) => [account.id, account]));
 
@@ -110,6 +129,7 @@ export const buildBrowseView = (
     const account = resolveDisplayAccount(
       accountById,
       display.displayAccountId,
+      display.displayAccount,
     );
     const amount = formatSignedAmount(display.displayAmount);
     const isSplit =
@@ -121,6 +141,7 @@ export const buildBrowseView = (
     return {
       id: transaction.id,
       transactionId: transaction.id,
+      occurredAt: transaction.occurredAt,
       title: transaction.description,
       metaLabel,
       icon: account.icon,
@@ -132,43 +153,32 @@ export const buildBrowseView = (
     };
   });
 
-  const reversedRows: BrowseRowView[] = reversedPairs.flatMap((pair) => {
-    const originalAccount = resolveDisplayAccount(
+  const reversedActivityRows: BrowseRowView[] = reversedRows.map((row) => {
+    const account = resolveDisplayAccount(
       accountById,
-      pair.original.display.displayAccountId,
+      row.displayAccountId,
+      row.displayAccount,
     );
-    const reversalAccount = resolveDisplayAccount(
-      accountById,
-      pair.reversal.display.displayAccountId,
-    );
-    const originalAmount = formatSignedAmount(
-      pair.original.display.displayAmount,
-    );
-    const reversalAmount = formatSignedAmount(
-      pair.reversal.display.displayAmount,
-    );
-    const originalDate = SHORT_DATE.format(pair.original.occurredAt);
-    const reversalDate = SHORT_DATE.format(pair.reversal.occurredAt);
-    return [
-      {
-        id: pair.original.id,
-        transactionId: pair.original.transactionId,
-        title: pair.original.description,
-        metaLabel: `${originalDate} · ${originalAccount.name} · Reversed ${reversalDate}`,
-        icon: originalAccount.icon,
-        amountLabel: originalAmount.label,
-        incoming: originalAmount.incoming,
-      },
-      {
-        id: pair.reversal.id,
-        transactionId: pair.reversal.transactionId,
-        title: pair.reversal.description,
-        metaLabel: `${reversalDate} · ${reversalAccount.name} · Reversal of ${originalDate}`,
-        icon: reversalAccount.icon,
-        amountLabel: reversalAmount.label,
-        incoming: reversalAmount.incoming,
-      },
-    ];
+    const amount = formatSignedAmount(row.displayAmount);
+    const dateLabel = SHORT_DATE.format(row.occurredAt);
+    const linkDate =
+      row.rowType === "original"
+        ? row.reversedByOccurredAt
+        : row.reversesOccurredAt;
+    const linkLabel = row.rowType === "original" ? "Reversed" : "Reversal of";
+    const metaLabel = linkDate
+      ? `${dateLabel} · ${account.name} · ${linkLabel} ${SHORT_DATE.format(linkDate)}`
+      : `${dateLabel} · ${account.name}`;
+    return {
+      id: row.id,
+      transactionId: row.transactionId,
+      occurredAt: row.occurredAt,
+      title: row.description,
+      metaLabel,
+      icon: account.icon,
+      amountLabel: amount.label,
+      incoming: amount.incoming,
+    };
   });
 
   const rowsByFilter: Record<BrowseFilter, BrowseRowView[]> = {
@@ -182,15 +192,12 @@ export const buildBrowseView = (
     splits: activityRows.filter(
       (row) => row.displayKind === "split" || row.displayAccountCount > 2,
     ),
-    reversed: reversedRows,
+    reversed: reversedActivityRows,
   };
 
   const dates = [
     ...transactions.map((transaction) => transaction.occurredAt),
-    ...reversedPairs.flatMap((pair) => [
-      pair.original.occurredAt,
-      pair.reversal.occurredAt,
-    ]),
+    ...reversedRows.map((row) => row.occurredAt),
   ];
   const monthDate = dates.length
     ? new Date(Math.max(...dates.map((date) => date.getTime())))

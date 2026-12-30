@@ -190,6 +190,168 @@ describe("HttpTransactionRepository", () => {
     expect(result.updatedAt).toEqual(new Date("2024-01-03T00:00:00.000Z"));
   });
 
+  it("fetches detail with the occurred_at lookup query key", async () => {
+    const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
+
+    vi.mocked(httpClient.get).mockResolvedValue({
+      data: {
+        id: "txn-123",
+        description: "Weekly groceries",
+        occurred_at: "2026-11-20T01:41:00Z",
+        created_at: "2026-11-20T01:41:00Z",
+        reversed_at: "2026-11-22T00:00:00Z",
+        reversed_by_transaction_id: "txn-456",
+        reversed_by_occurred_at: "2026-11-22T00:00:00Z",
+        postings: [
+          {
+            account_id: "cash-id",
+            account: { id: "cash-id", name: "Cash", type: "asset" },
+            amount: "-1250.00",
+          },
+        ],
+      },
+    });
+
+    const repository = new HttpTransactionRepository(httpClient);
+    const result = await repository.findOne("txn-123", "2026-11-20T01:41:00Z");
+
+    expect(httpClient.get).toHaveBeenCalledWith("/transactions/txn-123", {
+      params: { occurred_at: "2026-11-20T01:41:00Z" },
+    });
+    expect(result.id).toBe("txn-123");
+    expect(result.postings).toEqual([
+      {
+        accountId: "cash-id",
+        amount: "-1250.00",
+        account: {
+          id: "cash-id",
+          name: "Cash",
+          type: "asset",
+          icon: undefined,
+        },
+      },
+    ]);
+    expect(result.reversedByTransactionId).toBe("txn-456");
+  });
+
+  it("maps L2 activity summaries with display_account metadata", async () => {
+    const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
+
+    vi.mocked(httpClient.get).mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: "txn-123",
+            transaction_id: "txn-123",
+            description: "Weekly groceries",
+            occurred_at: "2026-11-20T01:41:00Z",
+            display_amount: "-1250.00",
+            display_account_id: "cash-id",
+            display_account: {
+              id: "cash-id",
+              name: "Cash",
+              type: "asset",
+              icon: "cash",
+            },
+            display_kind: "expense",
+            display_account_count: 2,
+          },
+        ],
+        next_cursor: null,
+      },
+    });
+
+    const repository = new HttpTransactionRepository(httpClient);
+    const result = await repository.find();
+
+    expect(result.items[0].display).toEqual({
+      displayAmount: "-1250.00",
+      displayAccountId: "cash-id",
+      displayKind: "expense",
+      displayAccountCount: 2,
+      displayAccount: {
+        id: "cash-id",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+    });
+  });
+
+  it("lists reversed rows from GET /transactions/reversed with cursor params", async () => {
+    const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
+
+    vi.mocked(httpClient.get).mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: "txn-original",
+            transaction_id: "txn-original",
+            description: "Weekly groceries",
+            occurred_at: "2026-11-20T01:41:00Z",
+            display_amount: "-1250.00",
+            display_account_id: "cash-id",
+            display_account: {
+              id: "cash-id",
+              name: "Cash",
+              type: "asset",
+            },
+            display_kind: "expense",
+            display_account_count: 2,
+            row_type: "original",
+            reversed_by_transaction_id: "txn-reversal",
+            reversed_by_occurred_at: "2026-11-22T00:00:00Z",
+          },
+          {
+            id: "txn-reversal",
+            transaction_id: "txn-reversal",
+            description: "Weekly groceries",
+            occurred_at: "2026-11-22T00:00:00Z",
+            display_amount: "1250.00",
+            display_account_id: "cash-id",
+            display_account: null,
+            display_kind: "reversal",
+            display_account_count: 2,
+            row_type: "reversal",
+            reverses_transaction_id: "txn-original",
+            reverses_occurred_at: "2026-11-20T01:41:00Z",
+          },
+        ],
+        next_cursor: "cursor-2",
+      },
+    });
+
+    const repository = new HttpTransactionRepository(httpClient);
+    const result = await repository.findReversed({
+      limit: 20,
+      cursor: "cursor-1",
+    });
+
+    expect(httpClient.get).toHaveBeenCalledWith("/transactions/reversed", {
+      params: { limit: 20, cursor: "cursor-1" },
+    });
+    expect(result.nextCursor).toBe("cursor-2");
+    expect(result.items).toHaveLength(2);
+    expect(result.items[0]).toMatchObject({
+      id: "txn-original",
+      rowType: "original",
+      displayKind: "expense",
+      displayAmount: "-1250.00",
+      reversedByTransactionId: "txn-reversal",
+      reversedByOccurredAt: new Date("2026-11-22T00:00:00Z"),
+      displayAccount: { id: "cash-id", name: "Cash", type: "asset" },
+    });
+    expect(result.items[1]).toMatchObject({
+      id: "txn-reversal",
+      rowType: "reversal",
+      displayKind: "reversal",
+      displayAmount: "1250.00",
+      displayAccount: undefined,
+      reversesTransactionId: "txn-original",
+      reversesOccurredAt: new Date("2026-11-20T01:41:00Z"),
+    });
+  });
+
   it("throws a TransactionNotFoundError when the transaction does not exist", async () => {
     const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
 

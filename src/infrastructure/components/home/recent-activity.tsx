@@ -28,6 +28,7 @@ export const RecentActivity = ({ rows }: RecentActivityProps) => (
             <Link
               to="/transactions/$transactionId"
               params={{ transactionId: row.id }}
+              search={{ occurred_at: row.occurredAt.toISOString() }}
               className="home-activity-link"
             >
               <span className="it-row">

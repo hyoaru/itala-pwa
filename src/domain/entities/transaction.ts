@@ -2,17 +2,20 @@ import type {
   TransactionDisplayKind,
   TransactionType,
 } from "@/domain/value-objects";
+import type { AccountDisplayMetadata } from "./account-display-metadata";
 
 export interface TransactionDisplaySummary {
   displayAmount: string;
   displayAccountId: string;
   displayKind: TransactionDisplayKind;
   displayAccountCount: number;
+  displayAccount?: AccountDisplayMetadata;
 }
 
 export interface TransactionPosting {
   accountId: string;
   amount: string;
+  account?: AccountDisplayMetadata;
 }
 
 interface TransactionProps {

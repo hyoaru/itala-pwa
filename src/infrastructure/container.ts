@@ -18,6 +18,7 @@ import {
   FindAccounts,
   FindCategories,
   FindCategory,
+  FindReversedTransactions,
   FindTransaction,
   FindTransactions,
   RefreshSession,
@@ -152,6 +153,8 @@ const transactionRepository = isMockEnabled
       new MockTransactionRepository(
         async (accountId) => mockAccountRepository!.getAccountType(accountId),
         isMockEmpty ? [] : undefined,
+        async (accountId) =>
+          mockAccountRepository!.getDisplayAccount(accountId),
       ),
     )
   : new DecoratedTransactionRepository(
@@ -161,6 +164,9 @@ const transactionRepository = isMockEnabled
 const createTransaction = new CreateTransaction(transactionRepository);
 const findOneTransaction = new FindTransaction(transactionRepository);
 const findTransactions = new FindTransactions(transactionRepository);
+const findReversedTransactions = new FindReversedTransactions(
+  transactionRepository,
+);
 const updateTransaction = new UpdateTransaction(transactionRepository);
 const deleteTransaction = new DeleteTransaction(transactionRepository);
 const reverseTransaction = new ReverseTransaction(transactionRepository);
@@ -204,6 +210,7 @@ export const container = {
   transaction: {
     create: createTransaction,
     find: findTransactions,
+    findReversed: findReversedTransactions,
     findOne: findOneTransaction,
     update: updateTransaction,
     delete: deleteTransaction,

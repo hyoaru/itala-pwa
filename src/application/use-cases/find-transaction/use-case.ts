@@ -16,6 +16,6 @@ export class FindTransaction implements UseCase<
   public async execute(
     request: FindTransactionRequest,
   ): Promise<FindTransactionResponse> {
-    return await this.repository.findOne(request.id);
+    return await this.repository.findOne(request.id, request.occurredAt);
   }
 }
