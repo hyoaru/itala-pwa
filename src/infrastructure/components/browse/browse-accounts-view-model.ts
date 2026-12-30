@@ -4,6 +4,7 @@ import type {
   AccountStatementEntry,
   Transaction,
 } from "@/domain/entities";
+import { formatPesosBalance } from "../../formatting/currency";
 import { formatShortDate } from "../../formatting/display-date";
 import { resolveAccountType, resolveDisplayAccount } from "../account-display";
 import {
@@ -74,11 +75,6 @@ export const INITIAL_ACCOUNTS_VIEW_STATE: AccountsViewState = {
   filter: "all",
   selectedAccountId: null,
 };
-
-const PESOS = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 export const buildAccountActivityCopy = (
   entries: readonly Transaction[],
@@ -164,7 +160,7 @@ export const buildStatementActivityCopy = (
 const formatBalanceAmount = (balance: string): string | undefined => {
   const numeric = Number(balance);
   if (!Number.isFinite(numeric)) return undefined;
-  return `₱${PESOS.format(Math.abs(numeric))}`;
+  return formatPesosBalance(numeric);
 };
 
 export const buildBrowseAccountsView = (
@@ -191,14 +187,19 @@ export const buildBrowseAccountsView = (
       rawBalance === undefined ? undefined : formatBalanceAmount(rawBalance);
     const incoming = type === "income" && formatted !== undefined;
     const resolved = resolveDisplayAccount(account);
+    const amountLabel =
+      formatted === undefined
+        ? "—"
+        : type === "income"
+          ? `+${formatPesosBalance(Math.abs(Number(rawBalance)))}`
+          : formatted;
     rowsByType[type].push({
       id: account.id,
       name: account.name,
       type,
       typeLabel: ACCOUNT_TYPE_LABELS[type],
       icon: resolved.icon,
-      amountLabel:
-        formatted === undefined ? "—" : incoming ? `+${formatted}` : formatted,
+      amountLabel,
       incoming,
       spentLabel: type === "expense" && formatted !== undefined,
       activityCopy: activityCopyByAccountId[account.id] ?? "",

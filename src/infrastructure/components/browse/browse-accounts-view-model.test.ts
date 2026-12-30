@@ -561,6 +561,110 @@ describe("browse accounts view model", () => {
     }
   });
 
+  it("keeps the minus sign for negative asset balances in rows and preview", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const accounts = [
+      new Account({
+        id: "qa-cash",
+        name: "QA Cash",
+        balance: "0",
+        type: "asset",
+        icon: "cash",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-salary",
+        name: "QA Salary",
+        balance: "0",
+        type: "income",
+        icon: "briefcase",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-groceries",
+        name: "QA Groceries",
+        balance: "0",
+        type: "expense",
+        icon: "basket",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-credit",
+        name: "QA Credit",
+        balance: "0",
+        type: "expense",
+        icon: "receipt",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ];
+    const dashboard = [
+      new AccountBalance({
+        id: "qa-cash",
+        name: "QA Cash",
+        balance: "-321.50",
+        type: "asset",
+        icon: "cash",
+      }),
+      new AccountBalance({
+        id: "qa-salary",
+        name: "QA Salary",
+        balance: "8000.00",
+        type: "income",
+        icon: "briefcase",
+      }),
+      new AccountBalance({
+        id: "qa-groceries",
+        name: "QA Groceries",
+        balance: "1250.00",
+        type: "expense",
+        icon: "basket",
+      }),
+      new AccountBalance({
+        id: "qa-credit",
+        name: "QA Credit",
+        balance: "-50.00",
+        type: "expense",
+        icon: "receipt",
+      }),
+    ];
+
+    const view = buildBrowseAccountsView(accounts, {}, dashboard);
+    const rows = Object.fromEntries(
+      view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]),
+    );
+
+    expect(rows["qa-cash"]).toMatchObject({
+      amountLabel: "−₱321.50",
+      incoming: false,
+      spentLabel: false,
+    });
+    expect(rows["qa-salary"]).toMatchObject({
+      amountLabel: "+₱8,000.00",
+      incoming: true,
+      spentLabel: false,
+    });
+    expect(rows["qa-groceries"]).toMatchObject({
+      amountLabel: "₱1,250.00",
+      incoming: false,
+      spentLabel: true,
+    });
+    expect(rows["qa-credit"]).toMatchObject({
+      amountLabel: "−₱50.00",
+      incoming: false,
+      spentLabel: true,
+    });
+
+    const preview = accountPreviewFor(view.groups, "qa-cash");
+    expect(preview?.kind).toBe("account");
+    if (preview?.kind === "account") {
+      expect(preview.row.amountLabel).toBe("−₱321.50");
+    }
+  });
+
   it("shows a placeholder instead of 0.00 when a live balance is missing", () => {
     const at = new Date("2026-11-01T00:00:00Z");
     const account = new Account({
