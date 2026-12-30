@@ -23,6 +23,16 @@ export const VERIFIED_SIGN_IN_NOTICE: AuthNotice = {
   message: "Sign in to continue.",
 };
 
+export const PASSWORD_RESET_COMPLETE_NOTICE: AuthNotice = {
+  title: "Password updated",
+  message: "Sign in with your new password.",
+};
+
+export const PASSWORD_RESET_START_AGAIN_NOTICE: AuthNotice = {
+  title: "Start with your email",
+  message: "Enter your email for a fresh 6-digit code.",
+};
+
 export const CREATE_ACCOUNT_COPY = {
   wordmark: "Itala",
   eyebrow: "A clear beginning",
@@ -88,5 +98,70 @@ export const VERIFY_EMAIL_COPY = {
     userNotFound: "We couldn't find that account. Go back and sign in instead.",
     unexpected:
       "We couldn't verify your email right now. Try again in a moment.",
+  },
+} as const;
+
+export const RESET_PASSWORD_COPY = {
+  wordmark: "Itala",
+  eyebrow: "A small reset",
+  title: "Reset your password.",
+  intro: "Enter your email for a 6-digit code.",
+  emailLabel: "Email",
+  emailPlaceholder: "jiya@example.com",
+  submit: "Send reset code",
+  submitting: "Sending reset code...",
+  backToSignIn: "Back to sign in",
+  errors: {
+    emailRequired: "Enter your email address.",
+    emailInvalid: "Enter a valid email address.",
+    userNotFound:
+      "We couldn't find an account for that email. Check the address and try again.",
+    limitExceeded: "Too many codes requested. Try again a little later.",
+    delivery: "We couldn't send a reset code right now. Try again in a moment.",
+    unexpected:
+      "We couldn't send a reset code right now. Try again in a moment.",
+  },
+} as const;
+
+export const NEW_PASSWORD_COPY = {
+  wordmark: "Itala",
+  eyebrow: "Check your email",
+  title: "Pick a new password.",
+  intro: (email: string) => `We sent a 6-digit code to ${email}.`,
+  codeLabel: "Code",
+  codePlaceholder: "6-digit code",
+  newPasswordLabel: "New password",
+  newPasswordPlaceholder: "At least 8 characters",
+  confirmPasswordLabel: "Confirm new password",
+  confirmPasswordPlaceholder: "Same password again",
+  passwordHint:
+    "Use 8 or more characters with a capital, a number and a symbol.",
+  submit: "Reset password",
+  submitting: "Resetting password...",
+  resendPrompt: "Didn’t get it?",
+  resendAction: "Send a new code",
+  resending: "Sending a new code...",
+  resendSent: (email: string) => `We sent a new 6-digit code to ${email}.`,
+  backToSignIn: "Back to sign in",
+  errors: {
+    codeRequired: "Enter the 6-digit code from your email.",
+    passwordRequired: "Enter a new password.",
+    passwordRule:
+      "Use 8 or more characters with a capital, a number and a symbol.",
+    confirmRequired: "Confirm your new password.",
+    passwordMismatch:
+      "The passwords don't match. Type the same password again.",
+    codeIncorrect: "That code isn't right. Check the 6 digits and try again.",
+    codeExpired: "That code has expired. Send a new code and try again.",
+    invalidPassword:
+      "Use 8 or more characters with a capital, a number and a symbol.",
+    limitExceeded: "Too many attempts. Try again a little later.",
+    resendLimit: "Too many codes requested. Try again a little later.",
+    userNotFound:
+      "We couldn't find that account. Start the reset again from Sign in.",
+    resendDelivery:
+      "We couldn't send a new code right now. Try again in a moment.",
+    unexpected:
+      "We couldn't reset your password right now. Try again in a moment.",
   },
 } as const;

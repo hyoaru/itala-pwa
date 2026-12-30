@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CREATE_ACCOUNT_COPY,
+  NEW_PASSWORD_COPY,
+  PASSWORD_RESET_COMPLETE_NOTICE,
+  PASSWORD_RESET_START_AGAIN_NOTICE,
+  RESET_PASSWORD_COPY,
   SESSION_ENDED_NOTICE,
   UNVERIFIED_EMAIL_NOTICE,
   VERIFIED_SIGN_IN_NOTICE,
@@ -35,6 +39,37 @@ describe("shared auth copy", () => {
     expect(VERIFY_EMAIL_COPY.signInAction).toBe("Sign in");
   });
 
+  it("pins guide 04 Reset password wording", () => {
+    expect(RESET_PASSWORD_COPY.wordmark).toBe("Itala");
+    expect(RESET_PASSWORD_COPY.eyebrow).toBe("A small reset");
+    expect(RESET_PASSWORD_COPY.title).toBe("Reset your password.");
+    expect(RESET_PASSWORD_COPY.intro).toBe(
+      "Enter your email for a 6-digit code.",
+    );
+    expect(RESET_PASSWORD_COPY.emailLabel).toBe("Email");
+    expect(RESET_PASSWORD_COPY.submit).toBe("Send reset code");
+    expect(RESET_PASSWORD_COPY.backToSignIn).toBe("Back to sign in");
+  });
+
+  it("pins guide 05 New password wording", () => {
+    expect(NEW_PASSWORD_COPY.wordmark).toBe("Itala");
+    expect(NEW_PASSWORD_COPY.eyebrow).toBe("Check your email");
+    expect(NEW_PASSWORD_COPY.title).toBe("Pick a new password.");
+    expect(NEW_PASSWORD_COPY.intro("jiya@example.com")).toBe(
+      "We sent a 6-digit code to jiya@example.com.",
+    );
+    expect(NEW_PASSWORD_COPY.codeLabel).toBe("Code");
+    expect(NEW_PASSWORD_COPY.newPasswordLabel).toBe("New password");
+    expect(NEW_PASSWORD_COPY.confirmPasswordLabel).toBe("Confirm new password");
+    expect(NEW_PASSWORD_COPY.passwordHint).toBe(
+      "Use 8 or more characters with a capital, a number and a symbol.",
+    );
+    expect(NEW_PASSWORD_COPY.submit).toBe("Reset password");
+    expect(NEW_PASSWORD_COPY.resendPrompt).toBe("Didn’t get it?");
+    expect(NEW_PASSWORD_COPY.resendAction).toBe("Send a new code");
+    expect(NEW_PASSWORD_COPY.backToSignIn).toBe("Back to sign in");
+  });
+
   it("keeps auth notice copy in the same shared module", () => {
     expect(UNVERIFIED_EMAIL_NOTICE.title).toBe("Check your email");
     expect(UNVERIFIED_EMAIL_NOTICE.message).toBe(
@@ -46,6 +81,13 @@ describe("shared auth copy", () => {
     expect(VERIFIED_SIGN_IN_NOTICE.message).toBe("Sign in to continue.");
     expect(SESSION_ENDED_NOTICE.message).toBe(
       "Sign in again to pick up where you left off.",
+    );
+    expect(PASSWORD_RESET_COMPLETE_NOTICE.title).toBe("Password updated");
+    expect(PASSWORD_RESET_COMPLETE_NOTICE.message).toBe(
+      "Sign in with your new password.",
+    );
+    expect(PASSWORD_RESET_START_AGAIN_NOTICE.message).toBe(
+      "Enter your email for a fresh 6-digit code.",
     );
   });
 });

@@ -8,8 +8,10 @@ export type SignUpCredentials = {
 // Pending sign-up credentials stay in memory only; a reload clears them and
 // sends the person back to Sign in with a polite notice.
 let pendingSignUp: SignUpCredentials | null = null;
+let pendingPasswordResetEmail: string | null = null;
 let signInNotice: AuthNotice | null = null;
 let verifyNotice: AuthNotice | null = null;
+let resetPasswordNotice: AuthNotice | null = null;
 
 export const rememberPendingSignUp = (credentials: SignUpCredentials): void => {
   pendingSignUp = { ...credentials };
@@ -19,6 +21,17 @@ export const readPendingSignUp = (): SignUpCredentials | null => pendingSignUp;
 
 export const clearPendingSignUp = (): void => {
   pendingSignUp = null;
+};
+
+export const rememberPasswordResetEmail = (email: string): void => {
+  pendingPasswordResetEmail = email;
+};
+
+export const readPasswordResetEmail = (): string | null =>
+  pendingPasswordResetEmail;
+
+export const clearPasswordResetEmail = (): void => {
+  pendingPasswordResetEmail = null;
 };
 
 export const rememberSignInNotice = (notice: AuthNotice): void => {
@@ -53,8 +66,27 @@ export const takeVerifyNotice = (): AuthNotice | null => {
   return notice;
 };
 
+export const rememberResetPasswordNotice = (notice: AuthNotice): void => {
+  resetPasswordNotice = { ...notice };
+};
+
+export const readResetPasswordNotice = (): AuthNotice | null =>
+  resetPasswordNotice;
+
+export const clearResetPasswordNotice = (): void => {
+  resetPasswordNotice = null;
+};
+
+export const takeResetPasswordNotice = (): AuthNotice | null => {
+  const notice = resetPasswordNotice;
+  resetPasswordNotice = null;
+  return notice;
+};
+
 export const resetAuthFlow = (): void => {
   pendingSignUp = null;
+  pendingPasswordResetEmail = null;
   signInNotice = null;
   verifyNotice = null;
+  resetPasswordNotice = null;
 };

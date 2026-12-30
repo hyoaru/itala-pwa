@@ -33,6 +33,8 @@ import {
   ResendConfirmationCodeCommand,
   RevokeTokenCommand,
   SignUpCommand,
+  TooManyFailedAttemptsException,
+  TooManyRequestsException,
   UsernameExistsException,
   UserNotConfirmedException,
   UserNotFoundException,
@@ -291,9 +293,15 @@ export class CognitoIdentityProvider implements IdentityProvider {
         throw new IdentityProviderUserNotFoundError(email, { cause: error });
       }
       if (
-        error instanceof CodeDeliveryFailureException ||
-        error instanceof LimitExceededException
+        error instanceof LimitExceededException ||
+        error instanceof TooManyRequestsException
       ) {
+        throw new IdentityProviderResendLimitError(email, { cause: error });
+      }
+      if (error instanceof InvalidParameterException) {
+        throw new IdentityProviderInvalidEmailError(email, { cause: error });
+      }
+      if (error instanceof CodeDeliveryFailureException) {
         throw new IdentityProviderCodeDeliveryFailureError(email, {
           cause: error,
         });
@@ -334,6 +342,13 @@ export class CognitoIdentityProvider implements IdentityProvider {
       }
       if (error instanceof UserNotFoundException) {
         throw new IdentityProviderUserNotFoundError(email, { cause: error });
+      }
+      if (
+        error instanceof LimitExceededException ||
+        error instanceof TooManyFailedAttemptsException ||
+        error instanceof TooManyRequestsException
+      ) {
+        throw new IdentityProviderResendLimitError(email, { cause: error });
       }
       const message = error instanceof Error ? error.message : String(error);
       throw new IdentityProviderError(`Identity provider error: ${message}`, {

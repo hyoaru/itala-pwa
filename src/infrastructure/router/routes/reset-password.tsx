@@ -1,227 +1,163 @@
 import {
-  IdentityProviderError,
-  IdentityProviderInvalidCodeError,
-  IdentityProviderInvalidPasswordError,
-  IdentityProviderUserNotFoundError,
-} from "@/application/ports/identity-provider";
+  NEW_PASSWORD_COPY,
+  NewPasswordScreen,
+  type NewPasswordFieldErrors,
+  PASSWORD_RESET_START_AGAIN_NOTICE,
+  resendNewPasswordCode,
+  submitNewPassword,
+  validateNewPassword,
+} from "@/infrastructure/components";
 import { useIdentityActions } from "@/infrastructure/hooks/identity";
-import { getFieldError } from "@/infrastructure/forms";
-import { passwordSchema } from "@/infrastructure/validators";
 import {
-  Button,
-  FieldError,
-  Form,
-  Input,
-  InputOTP,
-  Label,
-  TextField,
-  toast,
-} from "@heroui/react";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+  clearPasswordResetEmail,
+  readPasswordResetEmail,
+  rememberResetPasswordNotice,
+  rememberSignInNotice,
+} from "@/infrastructure/stores/auth-flow";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, NotebookPen } from "lucide-react";
-import { z } from "zod";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 
 export const Route = createFileRoute("/reset-password")({
+  beforeLoad: ({ context }) => {
+    if (context.authenticationSession.isAuthenticated) {
+      throw redirect({ to: "/dashboard" });
+    }
+    if (!readPasswordResetEmail()) {
+      rememberResetPasswordNotice(PASSWORD_RESET_START_AGAIN_NOTICE);
+      throw redirect({ to: "/forgot-password" });
+    }
+  },
   component: RouteComponent,
-});
-
-const { fieldContext, formContext } = createFormHookContexts();
-
-const { useAppForm } = createFormHook({
-  fieldComponents: {
-    InputOTP,
-    TextField,
-  },
-  formComponents: {
-    Button,
-  },
-  fieldContext,
-  formContext,
 });
 
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
+  const email = readPasswordResetEmail() ?? "";
   const navigate = useNavigate();
-  const email = sessionStorage.getItem("PASSWORD_RESET_EMAIL")!;
-  const { resetPassword } = useIdentityActions();
+  const { resetPassword, sendPasswordReset } = useIdentityActions();
   const resetPasswordMutation = useMutation(resetPassword());
+  const resendMutation = useMutation(sendPasswordReset());
 
-  const form = useAppForm({
-    defaultValues: {
-      code: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-    validators: {
-      onChange: z
-        .object({
-          code: z.string().length(6),
-          newPassword: passwordSchema,
-          confirmPassword: z.string(),
-        })
-        .superRefine((value, ctx) => {
-          if (value.confirmPassword !== value.newPassword) {
-            ctx.addIssue({
-              code: "custom",
-              path: ["confirmPassword"],
-              message: "Passwords do not match",
-            });
-          }
-        }),
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        await resetPasswordMutation.mutateAsync({
-          email: email,
-          code: value.code,
-          newPassword: value.newPassword,
-        });
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<NewPasswordFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
 
-        form.reset();
-        sessionStorage.removeItem("PASSWORD_RESET_EMAIL");
-        toast("Password reset successfully!", { variant: "success" });
-        navigate({ to: "/sign-in" });
-      } catch (error) {
-        if (error instanceof IdentityProviderInvalidCodeError) {
-          toast("Invalid or expired code. Please try again.", {
-            variant: "danger",
-          });
-        } else if (error instanceof IdentityProviderInvalidPasswordError) {
-          toast("Password does not meet the required strength", {
-            variant: "danger",
-          });
-        } else if (error instanceof IdentityProviderUserNotFoundError) {
-          toast("No account found for this email", { variant: "danger" });
-        } else if (error instanceof IdentityProviderError) {
-          toast(`An unexpected error has occured: ${error.message}`, {
-            variant: "danger",
-          });
-        } else {
-          toast("An unexpected error has occured", {
-            variant: "danger",
-          });
-        }
+  const clearFieldError = (field: keyof NewPasswordFieldErrors) => {
+    setFieldErrors((current) => {
+      if (!(field in current)) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleCodeChange = (value: string) => {
+    setCode(value);
+    setFormError(null);
+    clearFieldError("code");
+  };
+
+  const handleNewPasswordChange = (value: string) => {
+    setNewPassword(value);
+    setFormError(null);
+    clearFieldError("newPassword");
+  };
+
+  const handleConfirmPasswordChange = (value: string) => {
+    setConfirmPassword(value);
+    setFormError(null);
+    clearFieldError("confirmPassword");
+  };
+
+  const handleBlur = (field: keyof NewPasswordFieldErrors) => {
+    const result = validateNewPassword({
+      code,
+      newPassword,
+      confirmPassword,
+    });
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (!result.valid && result.errors[field]) {
+        next[field] = result.errors[field];
+      } else {
+        delete next[field];
       }
-    },
-  });
+      return next;
+    });
+  };
+
+  const handleSubmit = async () => {
+    setFormError(null);
+    setResendStatus(null);
+    setResendError(null);
+    const result = await submitNewPassword(
+      { email, code, newPassword, confirmPassword },
+      {
+        resetPassword: (request) => resetPasswordMutation.mutateAsync(request),
+        clearEmail: clearPasswordResetEmail,
+        navigateSignIn: (notice) => {
+          rememberSignInNotice(notice);
+          navigate({ to: "/sign-in" });
+        },
+      },
+    );
+
+    if (result.status === "invalid") {
+      setFieldErrors(result.errors);
+      return;
+    }
+    if (result.status === "error") {
+      setFormError(result.message);
+      return;
+    }
+    if (result.status === "reset") {
+      setFieldErrors({});
+      setCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+    }
+  };
+
+  const handleResend = async () => {
+    setResendStatus(null);
+    setResendError(null);
+    setFormError(null);
+    const result = await resendNewPasswordCode(email, {
+      sendPasswordReset: (request) => resendMutation.mutateAsync(request),
+    });
+    if (result.status === "sent") {
+      setResendStatus(NEW_PASSWORD_COPY.resendSent(email));
+      return;
+    }
+    setResendError(result.message);
+  };
 
   return (
-    <>
-      <div className="h-full w-full space-y-8">
-        <div className="relative flex w-full items-center justify-center text-3xl">
-          <div className="absolute flex w-full justify-start">
-            <Link
-              to="/forgot-password"
-              className="it-btn it-btn--quiet w-11 shrink-0 px-0"
-            >
-              <ArrowLeft className="" />
-            </Link>
-          </div>
-          <span className="inline-flex items-center gap-1">
-            <NotebookPen className="bg-accent text-on-accent rounded-small h-[1em] w-[1em] p-0.5" />
-            <span className="font-heading font-semibold">ITALA</span>
-          </span>
-        </div>
-        <div className="flex flex-col items-center">
-          <p className="page-title">Choose a new password</p>
-          <p className="text-muted text-sm">
-            We sent a 6-digit reset code to {email}
-          </p>
-        </div>
-        <Form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit(e);
-          }}
-        >
-          <form.AppField name="code">
-            {(field) => {
-              const { isInvalid } = getFieldError(field);
-              return (
-                <div className="flex flex-col items-center gap-2">
-                  <field.InputOTP
-                    maxLength={6}
-                    isInvalid={isInvalid}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e)}
-                    variant="secondary"
-                    className="mx-auto w-fit"
-                  >
-                    <InputOTP.Group>
-                      <InputOTP.Slot index={0} />
-                      <InputOTP.Slot index={1} />
-                      <InputOTP.Slot index={2} />
-                    </InputOTP.Group>
-                    <InputOTP.Separator />
-                    <InputOTP.Group>
-                      <InputOTP.Slot index={3} />
-                      <InputOTP.Slot index={4} />
-                      <InputOTP.Slot index={5} />
-                    </InputOTP.Group>
-                  </field.InputOTP>
-                </div>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppField name="newPassword">
-            {(field) => {
-              const { isInvalid, errorMessage } = getFieldError(field);
-              return (
-                <field.TextField isInvalid={isInvalid}>
-                  <Label>New password</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    type="password"
-                    variant="secondary"
-                    placeholder="Enter your new password"
-                  />
-                  <FieldError>{errorMessage}</FieldError>
-                </field.TextField>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppField name="confirmPassword">
-            {(field) => {
-              const { isInvalid, errorMessage } = getFieldError(field);
-              return (
-                <field.TextField isInvalid={isInvalid}>
-                  <Label>Confirm new password</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    type="password"
-                    variant="secondary"
-                    placeholder="Confirm your new password"
-                  />
-                  <FieldError>{errorMessage}</FieldError>
-                </field.TextField>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppForm>
-            <form.Button
-              type="submit"
-              className="w-full"
-              isDisabled={resetPasswordMutation.isPending}
-            >
-              Reset password
-            </form.Button>
-          </form.AppForm>
-        </Form>
-      </div>
-    </>
+    <NewPasswordScreen
+      email={email}
+      code={code}
+      newPassword={newPassword}
+      confirmPassword={confirmPassword}
+      pending={resetPasswordMutation.isPending}
+      resending={resendMutation.isPending}
+      fieldErrors={fieldErrors}
+      formError={formError}
+      resendStatus={resendStatus}
+      resendError={resendError}
+      onCodeChange={handleCodeChange}
+      onNewPasswordChange={handleNewPasswordChange}
+      onConfirmPasswordChange={handleConfirmPasswordChange}
+      onCodeBlur={() => handleBlur("code")}
+      onNewPasswordBlur={() => handleBlur("newPassword")}
+      onConfirmPasswordBlur={() => handleBlur("confirmPassword")}
+      onSubmit={handleSubmit}
+      onResend={handleResend}
+      onSignIn={clearPasswordResetEmail}
+    />
   );
 }

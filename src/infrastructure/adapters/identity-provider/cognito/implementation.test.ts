@@ -644,7 +644,22 @@ describe("CognitoIdentityProvider", () => {
 
     await expect(
       provider.requestPasswordReset("ada@example.com"),
-    ).rejects.toBeInstanceOf(IdentityProviderCodeDeliveryFailureError);
+    ).rejects.toBeInstanceOf(IdentityProviderResendLimitError);
+  });
+
+  it("throws an invalid-email error for invalid parameters", async () => {
+    const sendMock = vi.fn();
+    const provider = new CognitoIdentityProvider(
+      { send: sendMock } as unknown as CognitoIdentityProviderClient,
+      "client-123",
+    );
+    sendMock.mockRejectedValue(
+      new InvalidParameterException({ message: "x", $metadata: {} }),
+    );
+
+    await expect(
+      provider.requestPasswordReset("ada@example.com"),
+    ).rejects.toBeInstanceOf(IdentityProviderInvalidEmailError);
   });
 
   it("wraps unknown errors in a generic identity provider error", async () => {
@@ -738,6 +753,21 @@ describe("CognitoIdentityProvider", () => {
     await expect(
       provider.resetPassword("ada@example.com", "123456", "Password1!"),
     ).rejects.toBeInstanceOf(IdentityProviderUserNotFoundError);
+  });
+
+  it("throws a resend-limit error when confirm is rate limited", async () => {
+    const sendMock = vi.fn();
+    const provider = new CognitoIdentityProvider(
+      { send: sendMock } as unknown as CognitoIdentityProviderClient,
+      "client-123",
+    );
+    sendMock.mockRejectedValue(
+      new LimitExceededException({ message: "x", $metadata: {} }),
+    );
+
+    await expect(
+      provider.resetPassword("ada@example.com", "123456", "Password1!"),
+    ).rejects.toBeInstanceOf(IdentityProviderResendLimitError);
   });
 
   it("wraps unknown errors in a generic identity provider error", async () => {

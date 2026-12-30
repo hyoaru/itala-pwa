@@ -8,6 +8,8 @@ export * from "./record";
 export * from "./sign-in";
 export * from "./sign-up";
 export * from "./verify-email";
+export * from "./reset-password";
+export * from "./new-password";
 export * from "./accounts";
 export * from "./ui";
 export * from "./new-category-modal";
