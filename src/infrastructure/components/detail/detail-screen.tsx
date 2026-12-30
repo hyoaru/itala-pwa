@@ -74,6 +74,7 @@ export const TransactionDetailScreen = ({
     setReverseStatus(undefined);
     reverseMutation.mutate({
       id: transaction.id,
+      originalOccurredAt: transaction.occurredAt.toISOString(),
       occurredAt: new Date().toISOString(),
     });
   };

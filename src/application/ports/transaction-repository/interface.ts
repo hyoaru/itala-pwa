@@ -54,6 +54,7 @@ export interface CreatedTransactionSummary {
 
 export interface ReverseTransactionInput {
   id: string;
+  originalOccurredAt: string;
   occurredAt: string;
 }
 

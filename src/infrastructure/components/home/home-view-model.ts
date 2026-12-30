@@ -1,14 +1,18 @@
-import type { Account, Transaction } from "@/domain/entities";
+import type { Account, AccountBalance, Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import {
   ACCOUNT_TYPE_LABELS,
   accountIconKeyFor,
   accountTypeFor,
+  resolveAccountIconKey,
   type AccountIconKey,
+  type AccountType,
 } from "../ui/account-icon-key";
 
 export { accountTypeFor };
 export type { AccountType } from "../ui/account-icon-key";
+
+export type HomeAccountBalance = Account | AccountBalance;
 
 export interface HomeHeroView {
   accountName: string;
@@ -68,8 +72,13 @@ const formatAmount = (transaction: Transaction): string => {
   return `${incoming ? "+" : "−"}₱${PESOS.format(magnitude)}`;
 };
 
+const resolveAccountType = (account: {
+  name: string;
+  type?: AccountType;
+}): AccountType => account.type ?? accountTypeFor(account.name);
+
 export const buildHomeView = (
-  accounts: readonly Account[],
+  accounts: readonly HomeAccountBalance[],
   transactions: readonly Transaction[],
   now: Date = new Date(),
 ): HomeView => {
@@ -78,11 +87,9 @@ export const buildHomeView = (
   );
   const accountById = new Map(accounts.map((account) => [account.id, account]));
   const heroAccount =
-    accounts.find((account) => accountTypeFor(account.name) === "asset") ??
+    accounts.find((account) => resolveAccountType(account) === "asset") ??
     accounts[0];
-  const types = new Set(
-    accounts.map((account) => accountTypeFor(account.name)),
-  );
+  const types = new Set(accounts.map((account) => resolveAccountType(account)));
   const contextLabel = `${plural(accounts.length, "account", "accounts")} · ${plural(types.size, "type", "types")}`;
 
   const recentActivity = newestFirst.slice(0, 3).map((transaction) => {
@@ -95,20 +102,27 @@ export const buildHomeView = (
       title: transaction.description,
       metaLabel: `${SHORT_DATE.format(transaction.occurredAt)} · ${accountName}`,
       accountName,
-      icon: accountIconKeyFor(accountName),
+      icon: account
+        ? resolveAccountIconKey(resolveAccountType(account), account.icon)
+        : accountIconKeyFor(accountName),
       amountLabel: formatAmount(transaction),
       incoming,
     };
   });
 
-  const monthDate = newestFirst[0]?.occurredAt ?? accounts[0]?.updatedAt ?? now;
+  const monthDate =
+    newestFirst[0]?.occurredAt ??
+    (accounts[0] && "updatedAt" in accounts[0]
+      ? accounts[0].updatedAt
+      : undefined) ??
+    now;
 
   return {
     monthLabel: formatHomeMonthLabel(monthDate),
     hero: heroAccount
       ? {
           accountName: heroAccount.name,
-          typeLabel: ACCOUNT_TYPE_LABELS[accountTypeFor(heroAccount.name)],
+          typeLabel: ACCOUNT_TYPE_LABELS[resolveAccountType(heroAccount)],
           balanceLabel: `₱${PESOS_WHOLE.format(Number(heroAccount.balance))}`,
           contextLabel,
         }

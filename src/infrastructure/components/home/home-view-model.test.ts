@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AccountBalance } from "@/domain/entities";
 import {
   mockAccounts,
   mockTransactions,
@@ -57,6 +58,52 @@ describe("home view model", () => {
     expect(view.firstRun).toBe(true);
     expect(view.hero).toBeNull();
     expect(view.recentActivity).toEqual([]);
+  });
+
+  it("uses live dashboard account balances and types for the hero context", () => {
+    const now = new Date("2026-12-01T00:00:00Z");
+    const view = buildHomeView(
+      [
+        new AccountBalance({
+          id: "bank-1",
+          name: "Bank",
+          type: "asset",
+          icon: "bank",
+          balance: "2500.00",
+        }),
+        new AccountBalance({
+          id: "card-1",
+          name: "Card",
+          type: "liability",
+          icon: "card",
+          balance: "-1250.00",
+        }),
+        new AccountBalance({
+          id: "groceries-1",
+          name: "Mystery",
+          type: "expense",
+          balance: "40.00",
+        }),
+      ],
+      [],
+      now,
+    );
+
+    expect(view.firstRun).toBe(false);
+    expect(view.hero).toEqual({
+      accountName: "Bank",
+      typeLabel: "Asset",
+      balanceLabel: "₱2,500",
+      contextLabel: "3 accounts · 3 types",
+    });
+    expect(view.monthLabel).toBe("December 2026");
+  });
+
+  it("treats an empty dashboard as first run when there are no transactions", () => {
+    const view = buildHomeView([], [], new Date("2026-12-01T00:00:00Z"));
+
+    expect(view.firstRun).toBe(true);
+    expect(view.hero).toBeNull();
   });
 
   it("shows the normal hero after the first account exists even with no activity", () => {

@@ -8,6 +8,14 @@ import {
   HttpAccountRepository,
 } from "./adapters/account-repository";
 import {
+  DecoratedDashboardRepository,
+  HttpDashboardRepository,
+} from "./adapters/dashboard-repository";
+import {
+  DecoratedAccountStatementRepository,
+  HttpAccountStatementRepository,
+} from "./adapters/account-statement-repository";
+import {
   CreateAccount,
   CreateCategory,
   CreateTransaction,
@@ -15,7 +23,9 @@ import {
   DeleteCategory,
   DeleteTransaction,
   FindAccount,
+  FindAccountEntries,
   FindAccounts,
+  FindDashboard,
   FindCategories,
   FindCategory,
   FindReversedTransactions,
@@ -48,15 +58,18 @@ import {
 } from "./adapters/identity-provider";
 import {
   MockAccountRepository,
+  MockAccountStatementRepository,
   MockCategoryRepository,
+  MockDashboardRepository,
   MockIdentityProvider,
   MockTransactionRepository,
-  isMockEmpty,
 } from "./adapters/mock";
+import { appEnv } from "./config/env";
 import { sessionEvents } from "./events/session";
 
 // Local seed data, no network. Enable with VITE_MOCK_ENABLED=true.
-const isMockEnabled = import.meta.env.VITE_MOCK_ENABLED === "true";
+const isMockEnabled = appEnv.mockEnabled;
+const isMockEmpty = appEnv.mockEmpty;
 
 // Identity
 const identityProvider = isMockEnabled
@@ -64,9 +77,9 @@ const identityProvider = isMockEnabled
   : new DecoratedIdentityProvider(
       new CognitoIdentityProvider(
         new CognitoIdentityProviderClient({
-          region: import.meta.env.VITE_AWS_REGION,
+          region: appEnv.awsRegion,
         }),
-        import.meta.env.VITE_AWS_USER_POOL_CLIENT_ID,
+        appEnv.awsUserPoolClientId,
       ),
     );
 
@@ -81,7 +94,7 @@ const resetPassword = new ResetPassword(identityProvider);
 
 // API Client
 const apiHttpClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: appEnv.apiBaseUrl,
 });
 
 apiHttpClient.interceptors.request.use((config) => {
@@ -148,15 +161,15 @@ const updateCategory = new UpdateCategory(categoryRepository);
 const deleteCategory = new DeleteCategory(categoryRepository);
 
 // Transaction
-const transactionRepository = isMockEnabled
-  ? new DecoratedTransactionRepository(
-      new MockTransactionRepository(
-        async (accountId) => mockAccountRepository!.getAccountType(accountId),
-        isMockEmpty ? [] : undefined,
-        async (accountId) =>
-          mockAccountRepository!.getDisplayAccount(accountId),
-      ),
+const mockTransactionRepository = isMockEnabled
+  ? new MockTransactionRepository(
+      async (accountId) => mockAccountRepository!.getAccountType(accountId),
+      isMockEmpty ? [] : undefined,
+      async (accountId) => mockAccountRepository!.getDisplayAccount(accountId),
     )
+  : null;
+const transactionRepository = isMockEnabled
+  ? new DecoratedTransactionRepository(mockTransactionRepository!)
   : new DecoratedTransactionRepository(
       new HttpTransactionRepository(apiHttpClient),
     );
@@ -170,6 +183,29 @@ const findReversedTransactions = new FindReversedTransactions(
 const updateTransaction = new UpdateTransaction(transactionRepository);
 const deleteTransaction = new DeleteTransaction(transactionRepository);
 const reverseTransaction = new ReverseTransaction(transactionRepository);
+
+// Dashboard
+const dashboardRepository = isMockEnabled
+  ? new DecoratedDashboardRepository(
+      new MockDashboardRepository(mockAccountRepository!),
+    )
+  : new DecoratedDashboardRepository(
+      new HttpDashboardRepository(apiHttpClient),
+    );
+const findDashboard = new FindDashboard(dashboardRepository);
+
+// Account statement (L3)
+const accountStatementRepository = isMockEnabled
+  ? new DecoratedAccountStatementRepository(
+      new MockAccountStatementRepository(
+        mockAccountRepository!,
+        mockTransactionRepository!,
+      ),
+    )
+  : new DecoratedAccountStatementRepository(
+      new HttpAccountStatementRepository(apiHttpClient),
+    );
+const findAccountEntries = new FindAccountEntries(accountStatementRepository);
 
 // Version
 const getVersion = () =>
@@ -215,6 +251,12 @@ export const container = {
     update: updateTransaction,
     delete: deleteTransaction,
     reverse: reverseTransaction,
+  },
+  dashboard: {
+    find: findDashboard,
+  },
+  accountStatement: {
+    findEntries: findAccountEntries,
   },
   version: {
     get: getVersion,

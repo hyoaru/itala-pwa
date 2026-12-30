@@ -67,14 +67,37 @@ itala-pwa/
 
 ## Environment Variables
 
-| Variable                       | Description                                    |
-| ------------------------------ | ---------------------------------------------- |
-| `VITE_VERSION`                 | Client version displayed in footer             |
-| `VITE_AWS_REGION`              | AWS region for Cognito                         |
-| `VITE_AWS_USER_POOL_CLIENT_ID` | Cognito User Pool client ID                    |
-| `VITE_API_BASE_URL`            | Backend API base URL                           |
-| `VITE_MOCK_ENABLED`            | Use in-memory mock adapters (true)             |
-| `VITE_MOCK_EMPTY`              | Start mock adapters empty for first run (true) |
+All frontend variables are public Vite build-time values prefixed with `VITE_`. Do not put secrets, AWS access keys, Cognito client secrets, or tokens in `.env` files committed to the repo.
+
+| Variable                       | Description                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `VITE_VERSION`                 | Client version displayed in footer (optional; injected by CI from the release tag)                                |
+| `VITE_AWS_REGION`              | AWS region for the Cognito identity provider. Public owner value: `ap-southeast-1`                                |
+| `VITE_AWS_USER_POOL_CLIENT_ID` | Cognito **app client ID** for the PWA (not the user pool ID). **Pending owner value**                             |
+| `VITE_API_BASE_URL`            | Backend API base URL, e.g. `http://localhost:8080` locally or the API Gateway invoke URL. **Pending owner value** |
+| `VITE_MOCK_ENABLED`            | Set to `true` for local in-memory mock adapters and seed data. Default/`false` uses real Cognito + HTTP adapters  |
+| `VITE_MOCK_EMPTY`              | Only used when `VITE_MOCK_ENABLED=true`: starts mock adapters empty for first-run UX                              |
+
+### Real E2E / Staging Configuration Notes
+
+Known public owner values (safe to document, not secrets):
+
+| Value                  | Owner value / status                                      |
+| ---------------------- | --------------------------------------------------------- |
+| AWS region             | `ap-southeast-1`                                          |
+| Cognito user pool ID   | `ap-southeast-1_lOHSMLFmY`                                |
+| DynamoDB table name    | `itala`                                                   |
+| PWA Cognito app client | **Pending owner** (set as `VITE_AWS_USER_POOL_CLIENT_ID`) |
+| Backend API base URL   | **Pending owner** (set as `VITE_API_BASE_URL`)            |
+
+The user pool ID and table name are backend/infrastructure configuration, not PWA `VITE_` variables:
+
+- **itala-api** (`itala-api/.env.example`): `AWS_REGION` (`ap-southeast-1`), `COGNITO_USER_POOL_ID` (`ap-southeast-1_lOHSMLFmY`), `DYNAMODB_TABLE_NAME` (`itala`). Use the normal AWS credential chain locally; never commit credentials.
+- **itala-infrastructure** (`itala-infrastructure/.env.example`): `APEX_DOMAIN`, `STAGING_ACCOUNT_ID`, `PRODUCTION_ACCOUNT_ID`. Deployment publishes SSM parameters under `/itala/*` such as `/itala/user-pool-id`, `/itala/user-pool-client-id`, `/itala/table-name`, `/itala/api-base-url`, and `/itala/worker/*/discord-webhook-url`.
+- **itala-workers**: Lambda environment includes `ENVIRONMENT` and `DISCORD_WEBHOOK_URL` (the webhook values are supplied from SSM `/itala/worker/pre-confirmation-sign-up/discord-webhook-url` and `/itala/worker/post-confirmation-sign-up/discord-webhook-url`; keep webhook URLs out of the repo).
+- **CORS**: the API currently allows `http://localhost:5173` for local dev. A deployed/staging PWA origin must be allowed by the API CORS config before real browser E2E.
+
+With `VITE_MOCK_ENABLED=false`, the container wires real Cognito (`VITE_AWS_REGION`, `VITE_AWS_USER_POOL_CLIENT_ID`) and real Axios HTTP adapters (`VITE_API_BASE_URL`) with no mock seeding or fallback.
 
 ## Tech Stack
 

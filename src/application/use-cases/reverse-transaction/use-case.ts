@@ -18,6 +18,7 @@ export class ReverseTransaction implements UseCase<
   ): Promise<ReverseTransactionResponse> {
     return await this.repository.reverse({
       id: request.id,
+      originalOccurredAt: request.originalOccurredAt,
       occurredAt: request.occurredAt,
     });
   }

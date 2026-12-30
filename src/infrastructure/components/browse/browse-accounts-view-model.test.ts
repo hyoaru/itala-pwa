@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Account } from "@/domain/entities";
+import { Account, AccountStatementEntry } from "@/domain/entities";
 import { mockAccountActivityCopy } from "@/infrastructure/adapters/mock/account-activity";
 import {
   mockAccounts,
@@ -14,6 +14,8 @@ import {
   accountPreviewFor,
   buildAccountActivityCopy,
   buildBrowseAccountsView,
+  buildStatementActivityCopy,
+  toStatementActivityEntryView,
   changeAccountsFilter,
   closeAccountPreview,
   INITIAL_ACCOUNTS_VIEW_STATE,
@@ -231,6 +233,149 @@ describe("browse accounts view model", () => {
         mockAccountActivityCopy()["mock-groceries"],
       ),
     ).toBe("Weekly groceries · Nov 20 · Nov 12 split");
+  });
+
+  it("maps L3 statement entries with account metadata and type-default icons", () => {
+    const at = new Date("2026-11-20T01:41:00Z");
+    const entry = new AccountStatementEntry({
+      id: "entry-1",
+      transactionId: "txn-1",
+      accountId: "bank-id",
+      amount: "-1250.00",
+      description: "Weekly groceries",
+      occurredAt: at,
+      account: {
+        id: "bank-id",
+        name: "Bank",
+        type: "asset",
+        icon: undefined,
+      },
+    });
+
+    expect(toStatementActivityEntryView(entry)).toMatchObject({
+      id: "entry-1",
+      transactionId: "txn-1",
+      description: "Weekly groceries",
+      occurredAt: at,
+      amount: "-1250.00",
+      incoming: false,
+      accountName: "Bank",
+      icon: "wallet",
+    });
+
+    const override = new AccountStatementEntry({
+      ...entry,
+      id: "entry-2",
+      amount: "120.00",
+      account: {
+        id: "bank-id",
+        name: "Bank",
+        type: "asset",
+        icon: "bank",
+      },
+    });
+    expect(toStatementActivityEntryView(override)).toMatchObject({
+      incoming: true,
+      accountName: "Bank",
+      icon: "bank",
+    });
+
+    const missingMetadata = new AccountStatementEntry({
+      ...entry,
+      id: "entry-3",
+      accountId: "deleted-id",
+      account: undefined,
+    });
+    expect(toStatementActivityEntryView(missingMetadata)).toMatchObject({
+      accountName: "Deleted account",
+      icon: "wallet",
+    });
+  });
+
+  it("derives account preview recent activity from L3 statement entries with fixture fallback", () => {
+    const entries = [
+      new AccountStatementEntry({
+        id: "entry-1",
+        transactionId: "txn-1",
+        accountId: "mock-cash",
+        amount: "-1250.00",
+        description: "Weekly groceries",
+        occurredAt: new Date("2026-11-20T00:00:00Z"),
+        account: {
+          id: "mock-cash",
+          name: "Cash",
+          type: "asset",
+          icon: "cash",
+        },
+      }),
+      new AccountStatementEntry({
+        id: "entry-2",
+        transactionId: "txn-2",
+        accountId: "mock-cash",
+        amount: "8000.00",
+        description: "Payday",
+        occurredAt: new Date("2026-11-18T00:00:00Z"),
+        account: {
+          id: "mock-cash",
+          name: "Cash",
+          type: "asset",
+          icon: "cash",
+        },
+      }),
+      new AccountStatementEntry({
+        id: "entry-3",
+        transactionId: "txn-3",
+        accountId: "mock-cash",
+        amount: "-250.00",
+        description: "Bus fare",
+        occurredAt: new Date("2026-11-15T00:00:00Z"),
+        account: {
+          id: "mock-cash",
+          name: "Cash",
+          type: "asset",
+          icon: "cash",
+        },
+      }),
+    ];
+
+    expect(
+      buildStatementActivityCopy(
+        entries,
+        mockAccountActivityCopy()["mock-cash"],
+      ),
+    ).toBe("Weekly groceries · Payday · Bus fare");
+
+    const single = [
+      new AccountStatementEntry({
+        id: "entry-salary",
+        transactionId: "txn-payday",
+        accountId: "mock-salary",
+        amount: "-8000.00",
+        description: "Payday",
+        occurredAt: new Date("2026-11-18T00:00:00Z"),
+        account: {
+          id: "mock-salary",
+          name: "Salary",
+          type: "income",
+          icon: "briefcase",
+        },
+      }),
+    ];
+    expect(buildStatementActivityCopy(single)).toBe("Payday · Nov 18");
+    expect(buildStatementActivityCopy([], "Fixture fallback")).toBe(
+      "Fixture fallback",
+    );
+
+    const view = buildBrowseAccountsView(mockAccounts(), {
+      "mock-cash": buildStatementActivityCopy(
+        entries,
+        mockAccountActivityCopy()["mock-cash"],
+      ),
+    });
+    const cash = view.groups
+      .flatMap((group) => group.rows)
+      .find((row) => row.id === "mock-cash");
+    expect(cash?.activityCopy).toBe("Weekly groceries · Payday · Bus fare");
   });
 
   it("resolves the preview account and a plain deleted fallback", () => {

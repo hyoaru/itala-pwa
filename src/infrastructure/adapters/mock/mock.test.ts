@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { TransactionAlreadyReversedError } from "@/application/ports/transaction-repository";
+import {
+  AccountNotFoundError,
+  AccountValidationError,
+} from "@/application/ports/account-repository";
+import {
+  TransactionAlreadyReversedError,
+  TransactionNotFoundError,
+  TransactionValidationError,
+} from "@/application/ports/transaction-repository";
 import { MockAccountRepository } from "./account-repository";
+import { MockAccountStatementRepository } from "./account-statement-repository";
+import { MockDashboardRepository } from "./dashboard-repository";
 import { MockCategoryRepository } from "./category-repository";
 import { MockIdentityProvider } from "./identity-provider";
 import { MockTransactionRepository } from "./transaction-repository";
@@ -233,6 +243,127 @@ describe("mock adapters", () => {
     expect(session.idToken.split(".")).toHaveLength(3);
   });
 
+  it("rejects missing or mismatched original occurred_at when reversing", async () => {
+    const transactions = withAccounts();
+    await expect(
+      transactions.reverse({
+        id: "mock-txn-groceries",
+        originalOccurredAt: "   ",
+        occurredAt: "2026-11-22T00:00:00Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionValidationError);
+    await expect(
+      transactions.reverse({
+        id: "mock-txn-groceries",
+        originalOccurredAt: "2026-11-19T00:00:00Z",
+        occurredAt: "2026-11-22T00:00:00Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionNotFoundError);
+    expect(
+      (await transactions.findOne("mock-txn-groceries")).reversedAt,
+    ).toBeUndefined();
+  });
+
+  it("derives dashboard balances from live mock accounts and reflects mutations", async () => {
+    const accounts = new MockAccountRepository();
+    const dashboard = new MockDashboardRepository(accounts);
+
+    expect(await dashboard.find()).toEqual([
+      expect.objectContaining({
+        id: "mock-cash",
+        name: "Cash",
+        balance: "6500",
+        type: "asset",
+        icon: "cash",
+      }),
+      expect.objectContaining({ id: "mock-groceries", balance: "1250" }),
+      expect.objectContaining({ id: "mock-transport", balance: "250" }),
+      expect.objectContaining({ id: "mock-salary", balance: "8000" }),
+    ]);
+
+    await accounts.update("mock-cash", { name: "Wallet", icon: "bank" });
+    await accounts.delete("mock-salary");
+    const id = await accounts.create({ name: "Card", type: "liability" });
+
+    const live = await dashboard.find();
+    expect(live.map((item) => item.id)).not.toContain("mock-salary");
+    expect(live).toContainEqual(
+      expect.objectContaining({
+        id: "mock-cash",
+        name: "Wallet",
+        icon: "bank",
+        balance: "6500",
+      }),
+    );
+    expect(live).toContainEqual(
+      expect.objectContaining({
+        id,
+        name: "Card",
+        type: "liability",
+        balance: "0",
+      }),
+    );
+  });
+
+  it("serves L3 statement entries newest first with pagination and live account metadata", async () => {
+    const accounts = new MockAccountRepository();
+    const transactions = new MockTransactionRepository(
+      async (id) => accounts.getAccountType(id),
+      undefined,
+      async (id) => accounts.getDisplayAccount(id),
+    );
+    const entries = new MockAccountStatementRepository(accounts, transactions);
+
+    const first = await entries.findEntries("mock-cash", { limit: 2 });
+    expect(first.items.map((item) => item.description)).toEqual([
+      "Weekly groceries",
+      "Payday",
+    ]);
+    expect(first.items[0]).toMatchObject({
+      transactionId: "mock-txn-groceries",
+      accountId: "mock-cash",
+      amount: "-1250.00",
+      occurredAt: new Date("2026-11-20T00:00:00Z"),
+      account: {
+        id: "mock-cash",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+      },
+    });
+    expect(first.nextCursor).toBe("2");
+
+    const second = await entries.findEntries("mock-cash", {
+      limit: 2,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items.map((item) => item.description)).toEqual([
+      "Bus fare",
+      "Split",
+    ]);
+    expect(second.nextCursor).toBeNull();
+
+    // Reversed pair is hidden from statement entries.
+    const all = await entries.findEntries("mock-cash");
+    expect(all.items.map((item) => item.description)).not.toContain(
+      "Reversed groceries",
+    );
+    expect(
+      all.items.some((item) => item.transactionId.includes("reversed")),
+    ).toBe(false);
+
+    await expect(entries.findEntries("mock-missing")).rejects.toBeInstanceOf(
+      AccountNotFoundError,
+    );
+    await accounts.delete("mock-salary");
+    await expect(entries.findEntries("mock-salary")).rejects.toBeInstanceOf(
+      AccountNotFoundError,
+    );
+    await expect(
+      entries.findEntries("mock-cash", { limit: 0 }),
+    ).rejects.toBeInstanceOf(AccountValidationError);
+  });
+
   it("keeps the category mock working", async () => {
     const categories = new MockCategoryRepository();
     expect((await categories.find()).items).toHaveLength(3);
@@ -242,6 +373,7 @@ describe("mock adapters", () => {
     const transactions = withAccounts();
     const reversal = await transactions.reverse({
       id: "mock-txn-groceries",
+      originalOccurredAt: "2026-11-20T00:00:00Z",
       occurredAt: "2026-11-22T00:00:00Z",
     });
 
@@ -266,6 +398,7 @@ describe("mock adapters", () => {
     await expect(
       transactions.reverse({
         id: "mock-txn-groceries",
+        originalOccurredAt: "2026-11-20T00:00:00Z",
         occurredAt: "2026-11-23T00:00:00Z",
       }),
     ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);
@@ -319,6 +452,7 @@ describe("mock adapters", () => {
 
     const runtime = await transactions.reverse({
       id: "mock-txn-groceries",
+      originalOccurredAt: "2026-11-20T00:00:00Z",
       occurredAt: "2026-11-23T00:00:00Z",
     });
     const paged = await transactions.findReversed({ limit: 1 });
@@ -375,6 +509,7 @@ describe("mock adapters", () => {
     await expect(
       transactions.reverse({
         id: "mock-reversed-groceries",
+        originalOccurredAt: "2026-11-20T00:00:00Z",
         occurredAt: "2026-11-23T00:00:00Z",
       }),
     ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);

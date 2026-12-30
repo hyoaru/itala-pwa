@@ -2,6 +2,8 @@ export * from "./identity";
 export * from "./category";
 export * from "./account";
 export * from "./transaction";
+export * from "./dashboard";
+export * from "./account-statement";
 export * from "./transaction-detail";
 export * from "./browse-activity";
 export * from "./browse-account-activity";

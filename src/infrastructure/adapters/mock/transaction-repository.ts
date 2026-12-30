@@ -184,6 +184,10 @@ export class MockTransactionRepository implements TransactionRepository {
     return summary;
   }
 
+  public snapshot(): Transaction[] {
+    return [...this.transactions];
+  }
+
   public async findOne(id: string, _occurredAt?: string): Promise<Transaction> {
     const transaction = this.transactions.find((item) => item.id === id);
     if (!transaction) throw new TransactionNotFoundError(id);
@@ -354,7 +358,31 @@ export class MockTransactionRepository implements TransactionRepository {
   public async reverse(
     input: ReverseTransactionInput,
   ): Promise<ReversedTransactionSummary> {
-    const original = this.transactions.find((item) => item.id === input.id);
+    const originalOccurredAt = input.originalOccurredAt?.trim();
+    if (!originalOccurredAt) {
+      throw new TransactionValidationError(
+        "occurred_at query parameter is required",
+        "originalOccurredAt",
+      );
+    }
+    const lookupTime = new Date(originalOccurredAt).getTime();
+    if (Number.isNaN(lookupTime)) {
+      throw new TransactionValidationError(
+        "occurred_at query parameter is required",
+        "originalOccurredAt",
+      );
+    }
+    const occurredAt = new Date(input.occurredAt);
+    if (Number.isNaN(occurredAt.getTime())) {
+      throw new TransactionValidationError(
+        "Use a valid date and time",
+        "occurredAt",
+      );
+    }
+    const original = this.transactions.find(
+      (item) =>
+        item.id === input.id && item.occurredAt.getTime() === lookupTime,
+    );
     if (!original) throw new TransactionNotFoundError(input.id);
     if (
       original.reversedAt ||
@@ -367,13 +395,6 @@ export class MockTransactionRepository implements TransactionRepository {
       throw new TransactionValidationError(
         "Transaction detail is unavailable for reversal",
         "postings",
-      );
-    }
-    const occurredAt = new Date(input.occurredAt);
-    if (Number.isNaN(occurredAt.getTime())) {
-      throw new TransactionValidationError(
-        "Use a valid date and time",
-        "occurredAt",
       );
     }
 

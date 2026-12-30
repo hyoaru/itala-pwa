@@ -150,4 +150,21 @@ describe("manage account view model", () => {
     expect(initialManageIcon(account)).toBeNull();
     expect(formatAccountBalance("6500")).toBe("₱6,500.00");
   });
+
+  it("reads current balance from dashboard data instead of the account endpoint balance", () => {
+    const account = new Account({
+      id: "mock-cash",
+      name: "Cash",
+      balance: "0",
+      type: "asset",
+      createdAt: at,
+      updatedAt: at,
+    });
+
+    expect(buildManageAccountView(account, "-1250.00")).toEqual({
+      eyebrow: "Cash · Asset",
+      balanceLabel: "−₱1,250.00",
+      typeLabel: "Asset",
+    });
+  });
 });

@@ -16,6 +16,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { container } from "../container";
+import { dashboardBaseKey } from "./dashboard";
 
 export const baseKey = "accounts";
 
@@ -32,6 +33,7 @@ export const useAccountActions = () => {
         },
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
     findAccount: (request: FindAccountRequest) =>
@@ -61,6 +63,7 @@ export const useAccountActions = () => {
         },
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
     deleteAccount: () =>
@@ -76,6 +79,7 @@ export const useAccountActions = () => {
           });
           queryClient.invalidateQueries({ queryKey: [baseKey] });
           queryClient.invalidateQueries({ queryKey: ["transactions"] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
   };

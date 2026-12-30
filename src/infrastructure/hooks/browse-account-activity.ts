@@ -1,32 +1,34 @@
-import type { Transaction } from "@/domain/entities";
-import { useQuery } from "@tanstack/react-query";
+import type { AccountStatementEntry } from "@/domain/entities";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { mockAccountActivityCopy } from "../adapters/mock/account-activity";
-import { container } from "../container";
+import { useAccountStatement } from "./account-statement";
 
 export interface BrowseAccountActivity {
-  entries: readonly Transaction[];
+  entries: readonly AccountStatementEntry[];
   fallbackCopy: string;
   isLoading: boolean;
 }
 
-// Reads the existing per-account transaction query. Swap the queryFn to the L3
-// `GET /accounts/{id}/entries` read once backend ticket 04 lands. The guide-13
-// fixture only fills accounts whose live entries are unavailable/empty.
+// Reads the L3 account statement (`GET /accounts/{id}/entries`) for the account
+// preview's recent activity. The guide-13 fixture only fills accounts whose live
+// entries are unavailable/empty.
 export const useBrowseAccountActivity = (
   accountId: string | null,
 ): BrowseAccountActivity => {
-  const query = useQuery({
-    queryKey: ["transactions", "account-activity", accountId],
-    queryFn: () =>
-      container.transaction.find.execute(accountId ? { accountId } : {}),
+  const { findAccountEntriesInfinite } = useAccountStatement();
+  const query = useInfiniteQuery({
+    ...findAccountEntriesInfinite(accountId ?? ""),
     enabled: accountId != null,
   });
   const fallbackCopy = accountId
     ? (mockAccountActivityCopy()[accountId] ?? "")
     : "";
+  const entries = accountId
+    ? (query.data?.pages.flatMap((page) => page.items) ?? [])
+    : [];
 
   return {
-    entries: accountId ? (query.data?.items ?? []) : [],
+    entries,
     fallbackCopy,
     isLoading: accountId != null && query.isPending,
   };

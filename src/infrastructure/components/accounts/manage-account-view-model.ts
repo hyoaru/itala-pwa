@@ -30,12 +30,13 @@ export const formatAccountBalance = (balance: string): string => {
 
 export const buildManageAccountView = (
   account: Account,
+  balance: string = account.balance,
 ): ManageAccountViewModel => {
   const type = resolveManageAccountType(account);
   const typeLabel = ACCOUNT_TYPE_LABELS[type];
   return {
     eyebrow: `${account.name} · ${typeLabel}`,
-    balanceLabel: formatAccountBalance(account.balance),
+    balanceLabel: formatAccountBalance(balance),
     typeLabel,
   };
 };

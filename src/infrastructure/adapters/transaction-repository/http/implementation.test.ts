@@ -586,15 +586,17 @@ describe("HttpTransactionRepository", () => {
     await expect(promise).rejects.toBeInstanceOf(TransactionNotFoundError);
   });
 
-  it("reverses a transaction through the L5 endpoint", async () => {
+  it("reverses a transaction with original occurred_at query and reversal body", async () => {
     const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
     vi.mocked(httpClient.post).mockResolvedValue({
       data: { id: "reversal-123" },
+      status: 201,
     });
 
     const repository = new HttpTransactionRepository(httpClient);
     const result = await repository.reverse({
       id: "txn-123",
+      originalOccurredAt: "2026-11-20T00:00:00.000Z",
       occurredAt: "2026-11-22T00:00:00.000Z",
     });
 
@@ -602,7 +604,61 @@ describe("HttpTransactionRepository", () => {
     expect(httpClient.post).toHaveBeenCalledWith(
       "/transactions/txn-123/reversal",
       { occurred_at: "2026-11-22T00:00:00.000Z" },
+      { params: { occurred_at: "2026-11-20T00:00:00.000Z" } },
     );
+  });
+
+  it("maps a 400 reversal to TransactionValidationError", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockRejectedValue(
+      new AxiosError(
+        "Request failed with status code 400",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 400,
+          data: {
+            message: "invalid request query",
+            field: "originalOccurredAt",
+          },
+        } as AxiosResponse,
+      ),
+    );
+
+    const repository = new HttpTransactionRepository(httpClient);
+    await expect(
+      repository.reverse({
+        id: "txn-123",
+        originalOccurredAt: "not-a-date",
+        occurredAt: "2026-11-22T00:00:00.000Z",
+      }),
+    ).rejects.toMatchObject({
+      name: "TransactionValidationError",
+      field: "originalOccurredAt",
+    });
+  });
+
+  it("maps a 404 reversal to TransactionNotFoundError", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockRejectedValue(
+      new AxiosError(
+        "Request failed with status code 404",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        { status: 404 } as AxiosResponse,
+      ),
+    );
+
+    const repository = new HttpTransactionRepository(httpClient);
+    await expect(
+      repository.reverse({
+        id: "txn-123",
+        originalOccurredAt: "2026-11-20T00:00:00.000Z",
+        occurredAt: "2026-11-22T00:00:00.000Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionNotFoundError);
   });
 
   it("maps a 409 reversal to TransactionAlreadyReversedError", async () => {
@@ -624,6 +680,7 @@ describe("HttpTransactionRepository", () => {
     await expect(
       repository.reverse({
         id: "txn-123",
+        originalOccurredAt: "2026-11-20T00:00:00.000Z",
         occurredAt: "2026-11-22T00:00:00.000Z",
       }),
     ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);

@@ -254,6 +254,7 @@ export class HttpTransactionRepository implements TransactionRepository {
       const response = await this.httpClient.post<ReverseResponse>(
         `/transactions/${input.id}/reversal`,
         { occurred_at: input.occurredAt } satisfies ReverseRequest,
+        { params: { occurred_at: input.originalOccurredAt } },
       );
       return { id: response.data.id };
     } catch (error) {

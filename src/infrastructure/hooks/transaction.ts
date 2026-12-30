@@ -20,6 +20,7 @@ import {
 } from "@tanstack/react-query";
 import { container } from "../container";
 import { baseKey as accountBaseKey } from "./account";
+import { dashboardBaseKey } from "./dashboard";
 
 const baseKey = "transactions";
 
@@ -37,6 +38,7 @@ export const useTransactionActions = () => {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
           queryClient.invalidateQueries({ queryKey: [accountBaseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
     findTransaction: (request: FindTransactionRequest) =>
@@ -80,6 +82,7 @@ export const useTransactionActions = () => {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
           queryClient.invalidateQueries({ queryKey: [accountBaseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
     deleteTransaction: () =>
@@ -92,6 +95,7 @@ export const useTransactionActions = () => {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
           queryClient.invalidateQueries({ queryKey: [accountBaseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
     reverseTransaction: () =>
@@ -104,6 +108,7 @@ export const useTransactionActions = () => {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });
           queryClient.invalidateQueries({ queryKey: [accountBaseKey] });
+          queryClient.invalidateQueries({ queryKey: [dashboardBaseKey] });
         },
       }),
   };

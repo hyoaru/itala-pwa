@@ -1,4 +1,8 @@
-import type { Account, Transaction } from "@/domain/entities";
+import type {
+  Account,
+  AccountStatementEntry,
+  Transaction,
+} from "@/domain/entities";
 import {
   ACCOUNT_TYPE_LABELS,
   accountIconKeyFor,
@@ -125,6 +129,69 @@ export const buildAccountActivityCopy = (
     return `${parts[0]} · ${SHORT_DATE.format(newestFirst[0].occurredAt)}`;
   }
 
+  return parts.join(" · ");
+};
+
+export interface StatementActivityEntryView {
+  id: string;
+  transactionId: string;
+  description: string;
+  occurredAt: Date;
+  amount: string;
+  incoming: boolean;
+  accountName: string;
+  icon: AccountIconKey;
+}
+
+export const toStatementActivityEntryView = (
+  entry: AccountStatementEntry,
+  accounts: readonly Account[] = [],
+): StatementActivityEntryView => {
+  const metadata = entry.account;
+  let accountName = "Deleted account";
+  let icon = resolveAccountIconKey("asset");
+  if (metadata && metadata.name.trim().length > 0) {
+    accountName = metadata.name;
+    icon = resolveAccountIconKey(metadata.type, metadata.icon);
+  } else {
+    const account = accounts.find((item) => item.id === entry.accountId);
+    if (account && account.name.trim().length > 0) {
+      const type = resolveAccountType(account);
+      accountName = account.name;
+      icon = resolveAccountIcon(account, type);
+    }
+  }
+  return {
+    id: entry.id,
+    transactionId: entry.transactionId,
+    description: entry.description,
+    occurredAt: entry.occurredAt,
+    amount: entry.amount,
+    incoming: Number(entry.amount) > 0,
+    accountName,
+    icon,
+  };
+};
+
+export const buildStatementActivityCopy = (
+  entries: readonly AccountStatementEntry[],
+  fallbackCopy = "",
+  accounts: readonly Account[] = [],
+): string => {
+  const newestFirst = entries
+    .map((entry) => toStatementActivityEntryView(entry, accounts))
+    .filter((entry) => entry.description.trim().length > 0)
+    .sort(
+      (left, right) => right.occurredAt.getTime() - left.occurredAt.getTime(),
+    )
+    .slice(0, 3);
+
+  if (newestFirst.length === 0) return fallbackCopy;
+
+  const parts = newestFirst.map((entry) => entry.description.trim());
+  if (parts.length === 1) {
+    return `${parts[0]} · ${SHORT_DATE.format(newestFirst[0].occurredAt)}`;
+  }
   return parts.join(" · ");
 };
 

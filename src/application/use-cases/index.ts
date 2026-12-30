@@ -15,6 +15,8 @@ export * from "./delete-category";
 export * from "./create-account";
 export * from "./find-account";
 export * from "./find-accounts";
+export * from "./find-dashboard";
+export * from "./find-account-entries";
 export * from "./update-account";
 export * from "./delete-account";
 export * from "./create-transaction";

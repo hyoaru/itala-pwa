@@ -11,8 +11,8 @@ import { BrowseAccountFilterRow } from "./browse-account-filter-row";
 import { BrowseAccountList } from "./browse-account-list";
 import {
   accountGroupsForFilter,
-  buildAccountActivityCopy,
   buildBrowseAccountsView,
+  buildStatementActivityCopy,
   changeAccountsFilter,
   closeAccountPreview,
   INITIAL_ACCOUNTS_VIEW_STATE,
@@ -58,9 +58,10 @@ export const BrowseContent = ({
     (page) => page.items,
   );
   const view = buildBrowseView(accounts, transactions, reversedRows);
-  const selectedActivityCopy = buildAccountActivityCopy(
+  const selectedActivityCopy = buildStatementActivityCopy(
     accountActivity.entries,
     accountActivity.fallbackCopy,
+    accounts,
   );
   const accountsView = buildBrowseAccountsView(
     accounts,

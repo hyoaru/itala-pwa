@@ -1,5 +1,5 @@
 import type { Account } from "@/domain/entities";
-import { useAccountActions } from "@/infrastructure/hooks";
+import { useAccountActions, useDashboardActions } from "@/infrastructure/hooks";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -20,14 +20,18 @@ import { ManageAccountView } from "./manage-account-view";
 
 interface ManageAccountContentProps {
   account: Account;
+  balance: string;
 }
 
-const ManageAccountContent = ({ account }: ManageAccountContentProps) => {
+const ManageAccountContent = ({
+  account,
+  balance,
+}: ManageAccountContentProps) => {
   const navigate = useNavigate();
   const { updateAccount, deleteAccount } = useAccountActions();
   const updateMutation = useMutation(updateAccount());
   const deleteMutation = useMutation(deleteAccount());
-  const view = buildManageAccountView(account);
+  const view = buildManageAccountView(account, balance);
   const [name, setName] = useState(account.name);
   const [icon, setIcon] = useState<AccountIconKey | null>(() =>
     initialManageIcon(account),
@@ -96,23 +100,39 @@ const ManageAccountContent = ({ account }: ManageAccountContentProps) => {
   );
 };
 
+const ManageAccountState = ({
+  children,
+  role,
+}: {
+  children: string;
+  role: "status" | "alert";
+}) => (
+  <div className="account-screen">
+    <div className="account-scroll">
+      <div className="account-pad">
+        <p className="greeting">Account</p>
+        <AccountScreenHeader title="Manage account" />
+        <p
+          className={role === "alert" ? "state-block is-error" : "state-block"}
+          role={role}
+          aria-live={role === "status" ? "polite" : undefined}
+        >
+          {children}
+        </p>
+      </div>
+    </div>
+  </div>
+);
+
 export const ManageAccountScreen = ({ accountId }: { accountId: string }) => {
   const { findAccount } = useAccountActions();
+  const { findDashboard } = useDashboardActions();
   const accountQuery = useQuery(findAccount({ id: accountId }));
+  const dashboardQuery = useQuery(findDashboard());
 
-  if (accountQuery.isPending) {
+  if (accountQuery.isPending || dashboardQuery.isPending) {
     return (
-      <div className="account-screen">
-        <div className="account-scroll">
-          <div className="account-pad">
-            <p className="greeting">Account</p>
-            <AccountScreenHeader title="Manage account" />
-            <p className="state-block" role="status" aria-live="polite">
-              Loading account...
-            </p>
-          </div>
-        </div>
-      </div>
+      <ManageAccountState role="status">Loading account...</ManageAccountState>
     );
   }
 
@@ -120,10 +140,30 @@ export const ManageAccountScreen = ({ accountId }: { accountId: string }) => {
     return <AccountNotFound />;
   }
 
+  if (dashboardQuery.isError) {
+    return (
+      <ManageAccountState role="alert">
+        {"Couldn't load this account's balance. Try again."}
+      </ManageAccountState>
+    );
+  }
+
+  const dashboardAccount = dashboardQuery.data?.find(
+    (account) => account.id === accountId,
+  );
+  if (!dashboardAccount) {
+    return (
+      <ManageAccountState role="alert">
+        {"Couldn't load this account's balance. Try again."}
+      </ManageAccountState>
+    );
+  }
+
   return (
     <ManageAccountContent
       key={accountQuery.data.id}
       account={accountQuery.data}
+      balance={dashboardAccount.balance}
     />
   );
 };
