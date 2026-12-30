@@ -255,6 +255,53 @@ describe("record form markup", () => {
     expect(html).toContain(">Choose date &amp; time</span>");
     expect(html).toContain("datetime-value is-empty");
   });
+
+  it("shows the quiet save-failed notice above Slide to save while keeping every value", () => {
+    const accounts = mockAccounts();
+    const split = toggleRecordSplit(initialRecordState(accounts), accounts);
+    const typedState: RecordState = {
+      ...split,
+      amount: "912.50",
+      description: "Market run",
+      occurredAt: "2026-11-21T10:15",
+    };
+    const html = renderForm(typedState, { saveFailed: true });
+
+    expect(html).toContain(
+      'class="save-error" role="status" aria-live="polite"',
+    );
+    expect(html).toContain('class="save-error__title">Couldn&#x27;t save</p>');
+    expect(html).toContain(
+      'class="save-error__copy">You&#x27;re offline. Your entry is still here — slide to try again.</p>',
+    );
+    expect(html.indexOf("save-error")).toBeLessThan(html.indexOf("it-slide"));
+    expect(html.indexOf("it-slide")).toBeGreaterThan(
+      html.indexOf("split-panel"),
+    );
+
+    expect(html).toContain('value="912.50"');
+    expect(html).toContain('value="Market run"');
+    expect(html).toContain('value="2026-11-21T10:15"');
+    expect(html).toContain(">Nov 21, 2026 · 10:15 AM</span>");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain(">Use one account</span>");
+    expect(html).toContain("split-panel");
+    expect(html).toContain('value="600.00"');
+    expect(html).toContain('value="250.00"');
+    expect(html).toMatch(/type="range"[^>]*value="0"/);
+  });
+
+  it("keeps plain-words validation statuses distinct from the save-failed notice", () => {
+    const html = renderForm(undefined, {
+      saveFailed: true,
+      status: { tone: "error", message: "Add a description before saving." },
+    });
+
+    expect(html).toContain("record-status is-error");
+    expect(html).toContain("Add a description before saving.");
+    expect(html).toContain('class="save-error"');
+    expect(html).toContain("Couldn&#x27;t save");
+  });
 });
 
 describe("entry recorded markup", () => {

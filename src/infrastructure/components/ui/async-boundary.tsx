@@ -10,12 +10,17 @@ type AsyncBoundaryProps = {
     icon?: ComponentProps<"div">["className"];
     skeleton?: ComponentProps<"div">["className"];
   };
+  fallback?: React.ReactNode;
 };
 
-export const AsyncBoundary = ({ classNames, children }: AsyncBoundaryProps) => {
+export const AsyncBoundary = ({
+  classNames,
+  fallback,
+  children,
+}: AsyncBoundaryProps) => {
   return (
     <ErrorBoundary fallback={<ErrorTile classNames={classNames} />}>
-      <Suspense fallback={<LoadingTile classNames={classNames} />}>
+      <Suspense fallback={fallback ?? <LoadingTile classNames={classNames} />}>
         {children}
       </Suspense>
     </ErrorBoundary>

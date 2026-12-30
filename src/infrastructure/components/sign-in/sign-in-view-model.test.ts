@@ -76,6 +76,74 @@ describe("submitSignIn", () => {
     expect(navigate).toHaveBeenCalledWith("/dashboard");
   });
 
+  it("returns to the remembered prior screen after sign in", async () => {
+    const signIn = vi.fn().mockResolvedValue(session);
+    const setSession = vi.fn();
+    const navigate = vi.fn();
+    const consumeReturnPath = vi.fn(
+      () =>
+        "/transactions/mock-txn-groceries?occurred_at=2026-11-20T00%3A00%3A00.000Z",
+    );
+
+    const result = await submitSignIn(
+      {
+        email: "jiya@example.com",
+        password: "secret",
+        keepSignedIn: true,
+      },
+      { signIn, setSession, navigate, consumeReturnPath },
+    );
+
+    expect(result).toEqual({ status: "signed-in" });
+    expect(consumeReturnPath).toHaveBeenCalledTimes(1);
+    expect(setSession).toHaveBeenCalledWith(session);
+    expect(navigate).toHaveBeenCalledWith(
+      "/transactions/mock-txn-groceries?occurred_at=2026-11-20T00%3A00%3A00.000Z",
+    );
+  });
+
+  it("falls back to Home when the remembered path is unsafe or empty", async () => {
+    const signIn = vi.fn().mockResolvedValue(session);
+    const setSession = vi.fn();
+    const navigate = vi.fn();
+
+    const result = await submitSignIn(
+      { email: "jiya@example.com", password: "secret", keepSignedIn: true },
+      {
+        signIn,
+        setSession,
+        navigate,
+        consumeReturnPath: () => "https://evil.example/transactions",
+      },
+    );
+
+    expect(result).toEqual({ status: "signed-in" });
+    expect(navigate).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("keeps the return path when sign in fails so a retry can still resume", async () => {
+    const consumeReturnPath = vi.fn(() => "/settings");
+    const navigate = vi.fn();
+
+    const result = await submitSignIn(
+      { email: "jiya@example.com", password: "wrong", keepSignedIn: true },
+      {
+        signIn: vi
+          .fn()
+          .mockRejectedValue(
+            new IdentityProviderInvalidCredentialsError("jiya@example.com"),
+          ),
+        setSession: vi.fn(),
+        navigate,
+        consumeReturnPath,
+      },
+    );
+
+    expect(result.status).toBe("error");
+    expect(consumeReturnPath).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("does not call the identity provider when fields are invalid", async () => {
     const signIn = vi.fn();
     const setSession = vi.fn();

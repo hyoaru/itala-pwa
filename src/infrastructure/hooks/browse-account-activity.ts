@@ -6,6 +6,7 @@ import { container } from "../container";
 export interface BrowseAccountActivity {
   entries: readonly Transaction[];
   fallbackCopy: string;
+  isLoading: boolean;
 }
 
 // Reads the existing per-account transaction query. Swap the queryFn to the L3
@@ -27,5 +28,6 @@ export const useBrowseAccountActivity = (
   return {
     entries: accountId ? (query.data?.items ?? []) : [],
     fallbackCopy,
+    isLoading: accountId != null && query.isPending,
   };
 };

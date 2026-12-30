@@ -126,6 +126,7 @@ export const BrowseContent = ({
           <BrowseAccountList
             groups={visibleAccountGroups}
             selectedAccountId={accountState.selectedAccountId}
+            previewLoading={accountActivity.isLoading}
             onSelectAccount={handleSelectAccount}
             onClosePreview={handleCloseAccountPreview}
           />

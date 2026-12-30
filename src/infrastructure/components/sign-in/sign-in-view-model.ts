@@ -5,6 +5,7 @@ import {
   IdentityProviderUserNotVerifiedError,
 } from "@/application/ports/identity-provider";
 import type { SignInRequest, SignInResponse } from "@/application/use-cases";
+import { safeInternalPath } from "@/infrastructure/auth/return-path";
 import { z } from "zod";
 
 export const SIGN_IN_HOME_PATH = "/dashboard" as const;
@@ -92,13 +93,14 @@ export const describeSignInError = (
 export interface SignInSubmitDeps {
   signIn: (request: SignInRequest) => Promise<SignInResponse>;
   setSession: (session: SignInResponse) => void;
-  navigate: (to: typeof SIGN_IN_HOME_PATH | typeof SIGN_IN_VERIFY_PATH) => void;
+  navigate: (to: string) => void;
   writeKeepSignedIn?: (keepSignedIn: boolean) => void;
   rememberVerificationEmail?: (email: string) => void;
   rememberPendingVerification?: (credentials: {
     email: string;
     password: string;
   }) => void;
+  consumeReturnPath?: () => string | null;
 }
 
 export type SignInSubmitResult =
@@ -123,8 +125,9 @@ export const submitSignIn = async (
       email: validation.email,
       password: validation.password,
     });
+    const returnPath = safeInternalPath(deps.consumeReturnPath?.());
     deps.setSession(session);
-    deps.navigate(SIGN_IN_HOME_PATH);
+    deps.navigate(returnPath ?? SIGN_IN_HOME_PATH);
     return { status: "signed-in" };
   } catch (error) {
     const outcome = describeSignInError(error, validation.email);
@@ -178,6 +181,5 @@ export const writeKeepSignedIn = (
   }
 };
 
-// Ticket 16 seam: render these through SignInScreen's `notice` slot instead of
-// implementing the session-ended notice or unverified-email recovery here.
+// Shared notice copy for SignInScreen's `notice` slot.
 export { SESSION_ENDED_NOTICE, UNVERIFIED_EMAIL_NOTICE } from "../auth-copy";

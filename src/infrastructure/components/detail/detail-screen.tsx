@@ -8,11 +8,9 @@ import {
 } from "@/infrastructure/hooks";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  DetailHeader,
-  DetailShell,
-  TransactionDetailView,
-} from "./detail-content";
+import { DetailShell, TransactionDetailView } from "./detail-content";
+import { DetailLoading } from "./detail-loading";
+import { DetailNotFound } from "./detail-not-found";
 import { buildDetailView } from "./detail-view-model";
 
 interface TransactionDetailScreenProps {
@@ -47,19 +45,26 @@ export const TransactionDetailScreen = ({
   const transaction = transactionQuery.data;
   const accounts = accountsQuery.data?.items ?? [];
 
-  if (transactionQuery.isPending || accountsQuery.isPending) {
+  if (transactionQuery.isPending) {
     return (
       <DetailShell>
-        <DetailHeader />
+        <DetailLoading />
       </DetailShell>
     );
   }
 
-  if (!transaction) {
+  if (transactionQuery.isError || !transaction) {
     return (
       <DetailShell>
-        <DetailHeader />
-        <p className="detail-state">Not found.</p>
+        <DetailNotFound />
+      </DetailShell>
+    );
+  }
+
+  if (accountsQuery.isPending) {
+    return (
+      <DetailShell>
+        <DetailLoading />
       </DetailShell>
     );
   }

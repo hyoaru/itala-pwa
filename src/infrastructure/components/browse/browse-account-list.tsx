@@ -4,6 +4,7 @@ import {
   BrowseAccountPreview,
   BrowseAccountPreviewDeleted,
 } from "./browse-account-preview";
+import { BrowseAccountPreviewLoading } from "./browse-account-preview-loading";
 import {
   accountPreviewFor,
   shouldDismissAccountPreviewOnFocusLeave,
@@ -14,6 +15,7 @@ import {
 interface BrowseAccountListProps {
   groups: BrowseAccountGroupView[];
   selectedAccountId: string | null;
+  previewLoading?: boolean;
   onSelectAccount: (accountId: string) => void;
   onClosePreview: () => void;
 }
@@ -21,6 +23,7 @@ interface BrowseAccountListProps {
 export const BrowseAccountList = ({
   groups,
   selectedAccountId,
+  previewLoading = false,
   onSelectAccount,
   onClosePreview,
 }: BrowseAccountListProps) => {
@@ -119,7 +122,12 @@ export const BrowseAccountList = ({
                       {row.spentLabel && <small> spent</small>}
                     </span>
                   </button>
-                  {selected && <BrowseAccountPreview row={row} />}
+                  {selected &&
+                    (previewLoading ? (
+                      <BrowseAccountPreviewLoading name={row.name} />
+                    ) : (
+                      <BrowseAccountPreview row={row} />
+                    ))}
                 </li>
               );
             })}

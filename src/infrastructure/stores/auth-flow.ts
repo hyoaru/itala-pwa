@@ -10,6 +10,7 @@ export type SignUpCredentials = {
 let pendingSignUp: SignUpCredentials | null = null;
 let pendingPasswordResetEmail: string | null = null;
 let signInNotice: AuthNotice | null = null;
+let signInReturnPath: string | null = null;
 let verifyNotice: AuthNotice | null = null;
 let resetPasswordNotice: AuthNotice | null = null;
 
@@ -50,6 +51,20 @@ export const takeSignInNotice = (): AuthNotice | null => {
   return notice;
 };
 
+export const rememberSignInReturnPath = (
+  path: string | null | undefined,
+): void => {
+  signInReturnPath = path ?? null;
+};
+
+export const readSignInReturnPath = (): string | null => signInReturnPath;
+
+export const takeSignInReturnPath = (): string | null => {
+  const path = signInReturnPath;
+  signInReturnPath = null;
+  return path;
+};
+
 export const rememberVerifyNotice = (notice: AuthNotice): void => {
   verifyNotice = { ...notice };
 };
@@ -87,6 +102,7 @@ export const resetAuthFlow = (): void => {
   pendingSignUp = null;
   pendingPasswordResetEmail = null;
   signInNotice = null;
+  signInReturnPath = null;
   verifyNotice = null;
   resetPasswordNotice = null;
 };

@@ -71,6 +71,12 @@ const MONTH_NAME = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+export const formatBrowseMonthLabel = (date: Date): string =>
+  MONTH_LABEL.format(date);
+
+export const formatBrowseMonthName = (date: Date): string =>
+  MONTH_NAME.format(date).toUpperCase();
+
 const formatSignedAmount = (
   displayAmount: string,
 ): { label: string; incoming: boolean } => {
@@ -204,8 +210,8 @@ export const buildBrowseView = (
     : (accounts[0]?.updatedAt ?? new Date());
 
   return {
-    monthLabel: MONTH_LABEL.format(monthDate),
-    monthName: MONTH_NAME.format(monthDate).toUpperCase(),
+    monthLabel: formatBrowseMonthLabel(monthDate),
+    monthName: formatBrowseMonthName(monthDate),
     rowsByFilter,
   };
 };

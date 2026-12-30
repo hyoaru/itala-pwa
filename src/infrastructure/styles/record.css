@@ -411,6 +411,9 @@
   border-top: 1px solid var(--line);
   background: var(--background);
 }
+.commit .save-error {
+  margin: 0 0 9px;
+}
 .it-slide__input:disabled {
   cursor: not-allowed;
 }

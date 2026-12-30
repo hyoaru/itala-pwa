@@ -276,6 +276,16 @@
 .browse-account-preview--deleted {
   display: block;
 }
+.browse-account-preview--loading .it-skeleton {
+  flex: none;
+}
+.browse-account-preview--loading .browse-account-preview__copy {
+  display: flex;
+  flex-direction: column;
+}
+.browse-account-skeleton-list .it-sk-row {
+  border-bottom-color: var(--line);
+}
 .browse-account-preview__deleted {
   margin: 0;
   color: var(--ink);

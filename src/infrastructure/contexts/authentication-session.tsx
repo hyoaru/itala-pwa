@@ -4,6 +4,10 @@ import {
   establishSessionTokens,
   readSessionTokens,
 } from "@/infrastructure/auth/session-tokens";
+import {
+  browserAppLocation,
+  rememberSessionEnded,
+} from "@/infrastructure/auth/session-recovery";
 import { sessionEvents } from "@/infrastructure/events/session";
 import { useQueryClient } from "@tanstack/react-query";
 import { jwtDecode } from "jwt-decode";
@@ -88,7 +92,10 @@ export function AuthenticationSessionProvider({
         setUser(createUserFromIdToken(session.idToken));
       }
     });
-    const off2 = sessionEvents.on("expired", () => clearSession());
+    const off2 = sessionEvents.on("expired", () => {
+      rememberSessionEnded(browserAppLocation());
+      clearSession();
+    });
     return () => {
       off1();
       off2();

@@ -16,6 +16,7 @@ import {
   readSignInNotice,
   rememberPendingSignUp,
   rememberVerifyNotice,
+  takeSignInReturnPath,
 } from "@/infrastructure/stores/auth-flow";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
@@ -93,10 +94,11 @@ function RouteComponent() {
           if (to === SIGN_IN_VERIFY_PATH) {
             rememberVerifyNotice(UNVERIFIED_EMAIL_NOTICE);
           }
-          navigate({ to });
+          navigate({ href: to });
         },
         writeKeepSignedIn,
         rememberPendingVerification: rememberPendingSignUp,
+        consumeReturnPath: takeSignInReturnPath,
       },
     );
 

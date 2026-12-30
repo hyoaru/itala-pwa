@@ -134,6 +134,14 @@ describe("sign in screen markup", () => {
     );
   });
 
+  it("does not show the session-ended notice on a normal sign-in visit", () => {
+    const html = renderScreen();
+
+    expect(html).not.toContain("Your session ended");
+    expect(html).not.toContain("Sign in again to pick up where you left off.");
+    expect(html).not.toContain("notice-block");
+  });
+
   it("keeps the primary action visible and busy while submitting", () => {
     const html = renderScreen({ pending: true });
 

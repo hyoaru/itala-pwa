@@ -1,6 +1,7 @@
 import { cn } from "@heroui/styles";
 import { Link } from "@tanstack/react-router";
 import type { Account } from "@/domain/entities";
+import { SAVE_FAILED_NOTICE } from "../state-copy";
 import { AccountIcon } from "../ui/account-icon";
 import { Confirmation } from "../ui/confirmation";
 import { Dock } from "../ui/dock";
@@ -147,6 +148,7 @@ export interface RecordFormViewProps {
   state: RecordState;
   accounts: readonly Account[];
   status?: RecordStatus | null;
+  saveFailed?: boolean;
   slideValue: number;
   isSaving?: boolean;
   onAmountChange: (value: string) => void;
@@ -167,6 +169,7 @@ export const RecordFormView = ({
   state,
   accounts,
   status,
+  saveFailed = false,
   slideValue,
   isSaving = false,
   onAmountChange,
@@ -426,6 +429,12 @@ export const RecordFormView = ({
         </div>
       </div>
       <div className="commit">
+        {saveFailed && (
+          <div className="save-error" role="status" aria-live="polite">
+            <p className="save-error__title">{SAVE_FAILED_NOTICE.title}</p>
+            <p className="save-error__copy">{SAVE_FAILED_NOTICE.message}</p>
+          </div>
+        )}
         <SlideToSave
           value={slideValue}
           onValueChange={onSlideValueChange}

@@ -1,9 +1,10 @@
 import type { Account } from "@/domain/entities";
 import { useAccountActions } from "@/infrastructure/hooks";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { AccountIconKey } from "../ui/account-icon-key";
+import { AccountNotFound } from "./account-not-found";
 import {
   buildUpdateAccountRequest,
   describeAccountDeleteError,
@@ -95,30 +96,6 @@ const ManageAccountContent = ({ account }: ManageAccountContentProps) => {
   );
 };
 
-const ManageAccountMissing = () => (
-  <div className="account-screen">
-    <div className="account-scroll">
-      <div className="account-pad">
-        <p className="greeting">Account</p>
-        <AccountScreenHeader title="Not found" />
-        <div className="state-block">
-          <p className="state-title">We couldn't find that account.</p>
-          <p className="state-copy">
-            It may have been removed, or the link is out of date.
-          </p>
-          <Link
-            to="/transactions"
-            search={{ view: "accounts" }}
-            className="it-btn state-action"
-          >
-            Back to Browse
-          </Link>
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
 export const ManageAccountScreen = ({ accountId }: { accountId: string }) => {
   const { findAccount } = useAccountActions();
   const accountQuery = useQuery(findAccount({ id: accountId }));
@@ -140,7 +117,7 @@ export const ManageAccountScreen = ({ accountId }: { accountId: string }) => {
   }
 
   if (accountQuery.isError || !accountQuery.data) {
-    return <ManageAccountMissing />;
+    return <AccountNotFound />;
   }
 
   return (

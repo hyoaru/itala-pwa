@@ -56,6 +56,9 @@ const MONTH_LABEL = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+export const formatHomeMonthLabel = (date: Date): string =>
+  MONTH_LABEL.format(date);
+
 const plural = (count: number, singular: string, pluralForm: string) =>
   `${count} ${count === 1 ? singular : pluralForm}`;
 
@@ -101,7 +104,7 @@ export const buildHomeView = (
   const monthDate = newestFirst[0]?.occurredAt ?? accounts[0]?.updatedAt ?? now;
 
   return {
-    monthLabel: MONTH_LABEL.format(monthDate),
+    monthLabel: formatHomeMonthLabel(monthDate),
     hero: heroAccount
       ? {
           accountName: heroAccount.name,

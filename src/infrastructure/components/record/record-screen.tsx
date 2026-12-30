@@ -1,9 +1,4 @@
 import {
-  TransactionLockedError,
-  TransactionRepositoryError,
-  TransactionValidationError,
-} from "@/application/ports/transaction-repository";
-import {
   useAccountActions,
   useTransactionActions,
 } from "@/infrastructure/hooks";
@@ -12,10 +7,9 @@ import { useMutation, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { EntryRecordedScreen, RecordFormView } from "./record-content";
+import { saveRecord } from "./record-save";
 import {
-  attemptKeyFor,
   buildConfirmationEntry,
-  fingerprintRecordPayload,
   formatAmountInput,
   formatBrowseRecordedNote,
   initialRecordState,
@@ -24,36 +18,12 @@ import {
   swapRecordAccounts,
   toggleRecordSplit,
   updateSplitDestination,
-  validateRecordForm,
   type ConfirmationEntry,
   type RecordDirection,
   type RecordState,
   type RecordStatus,
   type SaveAttempt,
 } from "./record-view-model";
-
-const newIdempotencyKey = (): string => {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `record-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-};
-
-const saveErrorMessage = (error: unknown): string => {
-  if (error instanceof TransactionValidationError) {
-    return "Couldn't save this entry. Check the details and try again.";
-  }
-  if (error instanceof TransactionLockedError) {
-    return "Another save is in progress. Slide to save again.";
-  }
-  if (error instanceof TransactionRepositoryError) {
-    return "Couldn't save. Your entry is still here — slide to try again.";
-  }
-  return "Couldn't save. Your entry is still here — slide to try again.";
-};
 
 export const RecordScreen = () => (
   <AsyncBoundary classNames={{ base: "record-loading" }}>
@@ -74,6 +44,7 @@ export const RecordContent = () => {
     initialRecordState(accounts),
   );
   const [status, setStatus] = useState<RecordStatus | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [slideValue, setSlideValue] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [savedEntry, setSavedEntry] = useState<ConfirmationEntry | null>(null);
@@ -112,35 +83,30 @@ export const RecordContent = () => {
 
   const handleSlideComplete = async (): Promise<boolean> => {
     if (savingRef.current) return false;
-    const validation = validateRecordForm(state);
-    setSlideValue(0);
-    if (!validation.ok) {
-      setStatus({ tone: "error", message: validation.message });
-      return false;
-    }
-    const fingerprint = fingerprintRecordPayload(validation.payload);
-    const attempt = attemptKeyFor(
-      attemptRef.current,
-      fingerprint,
-      newIdempotencyKey,
-    );
-    attemptRef.current = attempt;
     savingRef.current = true;
     setIsSaving(true);
-    setStatus(null);
+    setSlideValue(0);
     try {
-      await createTransactionMutation.mutateAsync({
-        ...validation.payload,
-        idempotencyKey: attempt.key,
+      const outcome = await saveRecord(state, attemptRef.current, {
+        createTransaction: (request) =>
+          createTransactionMutation.mutateAsync(request),
       });
-      attemptRef.current = null;
+      attemptRef.current = outcome.attempt;
+      if (outcome.status === "invalid") {
+        setStatus({ tone: "error", message: outcome.message });
+        return false;
+      }
+      if (outcome.status === "failed") {
+        setStatus(null);
+        setSaveFailed(true);
+        setSlideValue(0);
+        return false;
+      }
+      setStatus(null);
+      setSaveFailed(false);
       setSlideValue(0);
       setSavedEntry(buildConfirmationEntry(state, accounts));
       return true;
-    } catch (error) {
-      setStatus({ tone: "error", message: saveErrorMessage(error) });
-      setSlideValue(0);
-      return false;
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -167,6 +133,7 @@ export const RecordContent = () => {
       state={state}
       accounts={accounts}
       status={status}
+      saveFailed={saveFailed}
       slideValue={slideValue}
       isSaving={isSaving}
       onAmountChange={(value) => {

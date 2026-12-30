@@ -30,11 +30,17 @@ const ChevronRightIcon = () => (
   </svg>
 );
 
-export const DetailHeader = () => (
+interface DetailHeaderProps {
+  title?: string;
+}
+
+export const DetailHeader = ({
+  title = "A closer look",
+}: DetailHeaderProps) => (
   <>
     <p className="detail-greeting">One clear record</p>
     <div className="screen-head detail-heading">
-      <h1 className="page-title">A closer look</h1>
+      <h1 className="page-title">{title}</h1>
       <Link
         to="/transactions"
         className="icon-button"

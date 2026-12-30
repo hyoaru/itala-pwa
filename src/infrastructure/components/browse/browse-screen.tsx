@@ -1,7 +1,12 @@
 import { AsyncBoundary } from "../ui/async-boundary";
-import { Dock } from "../ui/dock";
 import { BrowseContent } from "./browse-content";
 import type { BrowseTab } from "./browse-accounts-view-model";
+import { BrowseLoading } from "./browse-loading";
+import { BrowseShell } from "./browse-shell";
+import {
+  formatBrowseMonthLabel,
+  formatBrowseMonthName,
+} from "./browse-view-model";
 
 interface BrowseScreenProps {
   recordedMessage?: string;
@@ -11,18 +16,25 @@ interface BrowseScreenProps {
 export const BrowseScreen = ({
   recordedMessage,
   initialTab,
-}: BrowseScreenProps) => (
-  <div className="browse-screen">
-    <div className="browse-scroll">
-      <div className="browse-pad">
-        <AsyncBoundary classNames={{ base: "browse-loading" }}>
-          <BrowseContent
-            recordedMessage={recordedMessage}
+}: BrowseScreenProps) => {
+  const now = new Date();
+
+  return (
+    <BrowseShell>
+      <AsyncBoundary
+        fallback={
+          <BrowseLoading
             initialTab={initialTab}
+            monthLabel={formatBrowseMonthLabel(now)}
+            monthName={formatBrowseMonthName(now)}
           />
-        </AsyncBoundary>
-      </div>
-    </div>
-    <Dock active="browse" quietActive />
-  </div>
-);
+        }
+      >
+        <BrowseContent
+          recordedMessage={recordedMessage}
+          initialTab={initialTab}
+        />
+      </AsyncBoundary>
+    </BrowseShell>
+  );
+};
