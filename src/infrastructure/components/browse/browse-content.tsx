@@ -1,10 +1,23 @@
 import {
   useAccountActions,
+  useBrowseAccountActivity,
   useBrowseReversedActivity,
   useTransactionActions,
 } from "@/infrastructure/hooks";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { BrowseAccountFilterRow } from "./browse-account-filter-row";
+import { BrowseAccountList } from "./browse-account-list";
+import {
+  accountGroupsForFilter,
+  buildBrowseAccountsView,
+  changeAccountsFilter,
+  INITIAL_ACCOUNTS_VIEW_STATE,
+  selectAccountPreview,
+  type AccountsFilter,
+  type AccountsViewState,
+  type BrowseTab,
+} from "./browse-accounts-view-model";
 import { BrowseActivityList } from "./browse-activity-list";
 import { BrowseFilterRow } from "./browse-filter-row";
 import { BrowseHeader } from "./browse-header";
@@ -12,9 +25,14 @@ import { buildBrowseView, type BrowseFilter } from "./browse-view-model";
 
 export const BrowseContent = () => {
   const [filter, setFilter] = useState<BrowseFilter>("all");
+  const [tab, setTab] = useState<BrowseTab>("activity");
+  const [accountState, setAccountState] = useState<AccountsViewState>(
+    INITIAL_ACCOUNTS_VIEW_STATE,
+  );
   const { findAccountsInfinite } = useAccountActions();
   const { findTransactionsInfinite } = useTransactionActions();
   const reversedPairs = useBrowseReversedActivity();
+  const accountActivity = useBrowseAccountActivity();
   const { data: accountsData } = useSuspenseInfiniteQuery(
     findAccountsInfinite(),
   );
@@ -25,6 +43,11 @@ export const BrowseContent = () => {
   const accounts = accountsData.pages.flatMap((page) => page.items);
   const transactions = transactionsData.pages.flatMap((page) => page.items);
   const view = buildBrowseView(accounts, transactions, reversedPairs);
+  const accountsView = buildBrowseAccountsView(accounts, accountActivity);
+  const visibleAccountGroups = accountGroupsForFilter(
+    accountsView,
+    accountState.filter,
+  );
   const rows = view.rowsByFilter[filter];
   const monthTitle = view.monthLabel.split(" ")[0];
   const listLabel =
@@ -32,27 +55,63 @@ export const BrowseContent = () => {
       ? "Reversed transactions"
       : `${monthTitle} transactions`;
 
+  const handleViewChange = (next: BrowseTab) => {
+    if (next === tab) return;
+    setTab(next);
+    setAccountState(INITIAL_ACCOUNTS_VIEW_STATE);
+  };
+
+  const handleAccountFilterChange = (next: AccountsFilter) => {
+    setAccountState((state) => changeAccountsFilter(state, next));
+  };
+
+  const handleSelectAccount = (accountId: string) => {
+    setAccountState((state) => selectAccountPreview(state, accountId));
+  };
+
   return (
     <>
-      <BrowseHeader monthLabel={view.monthLabel} />
-      <BrowseFilterRow filter={filter} onChange={setFilter} />
-      <p className="cap browse-date-group">
-        {view.monthName} · {filter === "reversed" ? "REVERSED" : "RECENT"}
-      </p>
-      {rows.length === 0 ? (
-        <div className="browse-empty-block">
-          <p className="browse-empty-title">
-            {filter === "all" ? "No activity yet" : "No activity in this view"}
+      <BrowseHeader
+        monthLabel={view.monthLabel}
+        view={tab}
+        onViewChange={handleViewChange}
+      />
+      {tab === "activity" ? (
+        <>
+          <BrowseFilterRow filter={filter} onChange={setFilter} />
+          <p className="cap browse-date-group">
+            {view.monthName} · {filter === "reversed" ? "REVERSED" : "RECENT"}
           </p>
-          {filter === "all" && (
-            <p className="browse-empty-copy">
-              Your transactions will appear here once you record money in or
-              out.
-            </p>
+          {rows.length === 0 ? (
+            <div className="browse-empty-block">
+              <p className="browse-empty-title">
+                {filter === "all"
+                  ? "No activity yet"
+                  : "No activity in this view"}
+              </p>
+              {filter === "all" && (
+                <p className="browse-empty-copy">
+                  Your transactions will appear here once you record money in or
+                  out.
+                </p>
+              )}
+            </div>
+          ) : (
+            <BrowseActivityList rows={rows} ariaLabel={listLabel} />
           )}
-        </div>
+        </>
       ) : (
-        <BrowseActivityList rows={rows} ariaLabel={listLabel} />
+        <>
+          <BrowseAccountFilterRow
+            filter={accountState.filter}
+            onChange={handleAccountFilterChange}
+          />
+          <BrowseAccountList
+            groups={visibleAccountGroups}
+            selectedAccountId={accountState.selectedAccountId}
+            onSelectAccount={handleSelectAccount}
+          />
+        </>
       )}
     </>
   );

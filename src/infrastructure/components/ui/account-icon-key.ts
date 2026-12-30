@@ -46,12 +46,28 @@ const ICON_BY_ACCOUNT_TYPE: Record<AccountType, AccountIconKey> = {
   expense: "receipt",
 };
 
+export const isAccountIconKey = (
+  value: string | null | undefined,
+): value is AccountIconKey =>
+  value != null && (ACCOUNT_ICON_KEYS as readonly string[]).includes(value);
+
+export const resolveAccountIconKey = (
+  type: AccountType,
+  override?: string | null,
+): AccountIconKey =>
+  isAccountIconKey(override) ? override : ICON_BY_ACCOUNT_TYPE[type];
+
 export const accountIconKeyFor = (
   name: string | undefined,
   type?: AccountType,
+  override?: string | null,
 ): AccountIconKey => {
-  if (!name) return ICON_BY_ACCOUNT_TYPE[type ?? "asset"];
-  const override = ICON_BY_ACCOUNT_NAME[name.trim().toLowerCase()];
-  if (override) return override;
-  return ICON_BY_ACCOUNT_TYPE[type ?? accountTypeFor(name)];
+  const resolvedType = type ?? (name ? accountTypeFor(name) : "asset");
+  if (override !== undefined) {
+    return resolveAccountIconKey(resolvedType, override);
+  }
+  if (!name) return ICON_BY_ACCOUNT_TYPE[resolvedType];
+  const nameOverride = ICON_BY_ACCOUNT_NAME[name.trim().toLowerCase()];
+  if (nameOverride) return nameOverride;
+  return ICON_BY_ACCOUNT_TYPE[resolvedType];
 };

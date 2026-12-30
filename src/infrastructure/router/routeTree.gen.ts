@@ -8,291 +8,251 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as VerifyRouteImport } from './routes/verify'
-import { Route as AccountsIndexRouteImport } from './routes/accounts/index'
-import { Route as AccountsAccountIdRouteImport } from './routes/accounts/$accountId'
-import { Route as CategoriesIndexRouteImport } from './routes/categories/index'
-import { Route as TransactionsIndexRouteImport } from './routes/transactions/index'
-import { Route as TransactionsTransactionIdRouteImport } from './routes/transactions/$transactionId'
-import { Route as TransactionsNewRouteImport } from './routes/transactions/new'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as IndexRouteImport } from "./routes/index";
+import { Route as DashboardRouteImport } from "./routes/dashboard";
+import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
+import { Route as ResetPasswordRouteImport } from "./routes/reset-password";
+import { Route as SignInRouteImport } from "./routes/sign-in";
+import { Route as SignUpRouteImport } from "./routes/sign-up";
+import { Route as VerifyRouteImport } from "./routes/verify";
+import { Route as CategoriesIndexRouteImport } from "./routes/categories/index";
+import { Route as TransactionsIndexRouteImport } from "./routes/transactions/index";
+import { Route as TransactionsTransactionIdRouteImport } from "./routes/transactions/$transactionId";
+import { Route as TransactionsNewRouteImport } from "./routes/transactions/new";
 
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+  id: "/dashboard",
+  path: "/dashboard",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
+  id: "/forgot-password",
+  path: "/forgot-password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
+  id: "/reset-password",
+  path: "/reset-password",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
+  id: "/sign-in",
+  path: "/sign-in",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
+  id: "/sign-up",
+  path: "/sign-up",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const VerifyRoute = VerifyRouteImport.update({
-  id: '/verify',
-  path: '/verify',
+  id: "/verify",
+  path: "/verify",
   getParentRoute: () => rootRouteImport,
-} as any)
-const AccountsIndexRoute = AccountsIndexRouteImport.update({
-  id: '/accounts/',
-  path: '/accounts/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AccountsAccountIdRoute = AccountsAccountIdRouteImport.update({
-  id: '/accounts/$accountId',
-  path: '/accounts/$accountId',
-  getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
-  id: '/categories/',
-  path: '/categories/',
+  id: "/categories/",
+  path: "/categories/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TransactionsIndexRoute = TransactionsIndexRouteImport.update({
-  id: '/transactions/',
-  path: '/transactions/',
+  id: "/transactions/",
+  path: "/transactions/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const TransactionsTransactionIdRoute =
   TransactionsTransactionIdRouteImport.update({
-    id: '/transactions/$transactionId',
-    path: '/transactions/$transactionId',
+    id: "/transactions/$transactionId",
+    path: "/transactions/$transactionId",
     getParentRoute: () => rootRouteImport,
-  } as any)
+  } as any);
 const TransactionsNewRoute = TransactionsNewRouteImport.update({
-  id: '/transactions/new',
-  path: '/transactions/new',
+  id: "/transactions/new",
+  path: "/transactions/new",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/verify': typeof VerifyRoute
-  '/accounts/$accountId': typeof AccountsAccountIdRoute
-  '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
-  '/transactions/new': typeof TransactionsNewRoute
-  '/accounts/': typeof AccountsIndexRoute
-  '/categories/': typeof CategoriesIndexRoute
-  '/transactions/': typeof TransactionsIndexRoute
+  "/": typeof IndexRoute;
+  "/dashboard": typeof DashboardRoute;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/reset-password": typeof ResetPasswordRoute;
+  "/sign-in": typeof SignInRoute;
+  "/sign-up": typeof SignUpRoute;
+  "/verify": typeof VerifyRoute;
+  "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
+  "/transactions/new": typeof TransactionsNewRoute;
+  "/categories/": typeof CategoriesIndexRoute;
+  "/transactions/": typeof TransactionsIndexRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/verify': typeof VerifyRoute
-  '/accounts/$accountId': typeof AccountsAccountIdRoute
-  '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
-  '/transactions/new': typeof TransactionsNewRoute
-  '/accounts': typeof AccountsIndexRoute
-  '/categories': typeof CategoriesIndexRoute
-  '/transactions': typeof TransactionsIndexRoute
+  "/": typeof IndexRoute;
+  "/dashboard": typeof DashboardRoute;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/reset-password": typeof ResetPasswordRoute;
+  "/sign-in": typeof SignInRoute;
+  "/sign-up": typeof SignUpRoute;
+  "/verify": typeof VerifyRoute;
+  "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
+  "/transactions/new": typeof TransactionsNewRoute;
+  "/categories": typeof CategoriesIndexRoute;
+  "/transactions": typeof TransactionsIndexRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/reset-password': typeof ResetPasswordRoute
-  '/sign-in': typeof SignInRoute
-  '/sign-up': typeof SignUpRoute
-  '/verify': typeof VerifyRoute
-  '/accounts/$accountId': typeof AccountsAccountIdRoute
-  '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
-  '/transactions/new': typeof TransactionsNewRoute
-  '/accounts/': typeof AccountsIndexRoute
-  '/categories/': typeof CategoriesIndexRoute
-  '/transactions/': typeof TransactionsIndexRoute
+  __root__: typeof rootRouteImport;
+  "/": typeof IndexRoute;
+  "/dashboard": typeof DashboardRoute;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/reset-password": typeof ResetPasswordRoute;
+  "/sign-in": typeof SignInRoute;
+  "/sign-up": typeof SignUpRoute;
+  "/verify": typeof VerifyRoute;
+  "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
+  "/transactions/new": typeof TransactionsNewRoute;
+  "/categories/": typeof CategoriesIndexRoute;
+  "/transactions/": typeof TransactionsIndexRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    | '/'
-    | '/dashboard'
-    | '/forgot-password'
-    | '/reset-password'
-    | '/sign-in'
-    | '/sign-up'
-    | '/verify'
-    | '/accounts/$accountId'
-    | '/transactions/$transactionId'
-    | '/transactions/new'
-    | '/accounts/'
-    | '/categories/'
-    | '/transactions/'
-  fileRoutesByTo: FileRoutesByTo
+    | "/"
+    | "/dashboard"
+    | "/forgot-password"
+    | "/reset-password"
+    | "/sign-in"
+    | "/sign-up"
+    | "/verify"
+    | "/transactions/$transactionId"
+    | "/transactions/new"
+    | "/categories/"
+    | "/transactions/";
+  fileRoutesByTo: FileRoutesByTo;
   to:
-    | '/'
-    | '/dashboard'
-    | '/forgot-password'
-    | '/reset-password'
-    | '/sign-in'
-    | '/sign-up'
-    | '/verify'
-    | '/accounts/$accountId'
-    | '/transactions/$transactionId'
-    | '/transactions/new'
-    | '/accounts'
-    | '/categories'
-    | '/transactions'
+    | "/"
+    | "/dashboard"
+    | "/forgot-password"
+    | "/reset-password"
+    | "/sign-in"
+    | "/sign-up"
+    | "/verify"
+    | "/transactions/$transactionId"
+    | "/transactions/new"
+    | "/categories"
+    | "/transactions";
   id:
-    | '__root__'
-    | '/'
-    | '/dashboard'
-    | '/forgot-password'
-    | '/reset-password'
-    | '/sign-in'
-    | '/sign-up'
-    | '/verify'
-    | '/accounts/$accountId'
-    | '/transactions/$transactionId'
-    | '/transactions/new'
-    | '/accounts/'
-    | '/categories/'
-    | '/transactions/'
-  fileRoutesById: FileRoutesById
+    | "__root__"
+    | "/"
+    | "/dashboard"
+    | "/forgot-password"
+    | "/reset-password"
+    | "/sign-in"
+    | "/sign-up"
+    | "/verify"
+    | "/transactions/$transactionId"
+    | "/transactions/new"
+    | "/categories/"
+    | "/transactions/";
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
-  SignInRoute: typeof SignInRoute
-  SignUpRoute: typeof SignUpRoute
-  VerifyRoute: typeof VerifyRoute
-  AccountsAccountIdRoute: typeof AccountsAccountIdRoute
-  TransactionsTransactionIdRoute: typeof TransactionsTransactionIdRoute
-  TransactionsNewRoute: typeof TransactionsNewRoute
-  AccountsIndexRoute: typeof AccountsIndexRoute
-  CategoriesIndexRoute: typeof CategoriesIndexRoute
-  TransactionsIndexRoute: typeof TransactionsIndexRoute
+  IndexRoute: typeof IndexRoute;
+  DashboardRoute: typeof DashboardRoute;
+  ForgotPasswordRoute: typeof ForgotPasswordRoute;
+  ResetPasswordRoute: typeof ResetPasswordRoute;
+  SignInRoute: typeof SignInRoute;
+  SignUpRoute: typeof SignUpRoute;
+  VerifyRoute: typeof VerifyRoute;
+  TransactionsTransactionIdRoute: typeof TransactionsTransactionIdRoute;
+  TransactionsNewRoute: typeof TransactionsNewRoute;
+  CategoriesIndexRoute: typeof CategoriesIndexRoute;
+  TransactionsIndexRoute: typeof TransactionsIndexRoute;
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/verify': {
-      id: '/verify'
-      path: '/verify'
-      fullPath: '/verify'
-      preLoaderRoute: typeof VerifyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/accounts/': {
-      id: '/accounts/'
-      path: '/accounts'
-      fullPath: '/accounts/'
-      preLoaderRoute: typeof AccountsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/accounts/$accountId': {
-      id: '/accounts/$accountId'
-      path: '/accounts/$accountId'
-      fullPath: '/accounts/$accountId'
-      preLoaderRoute: typeof AccountsAccountIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/categories/': {
-      id: '/categories/'
-      path: '/categories'
-      fullPath: '/categories/'
-      preLoaderRoute: typeof CategoriesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/transactions/': {
-      id: '/transactions/'
-      path: '/transactions'
-      fullPath: '/transactions/'
-      preLoaderRoute: typeof TransactionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/transactions/$transactionId': {
-      id: '/transactions/$transactionId'
-      path: '/transactions/$transactionId'
-      fullPath: '/transactions/$transactionId'
-      preLoaderRoute: typeof TransactionsTransactionIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/transactions/new': {
-      id: '/transactions/new'
-      path: '/transactions/new'
-      fullPath: '/transactions/new'
-      preLoaderRoute: typeof TransactionsNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+    "/": {
+      id: "/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/dashboard": {
+      id: "/dashboard";
+      path: "/dashboard";
+      fullPath: "/dashboard";
+      preLoaderRoute: typeof DashboardRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/forgot-password": {
+      id: "/forgot-password";
+      path: "/forgot-password";
+      fullPath: "/forgot-password";
+      preLoaderRoute: typeof ForgotPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/reset-password": {
+      id: "/reset-password";
+      path: "/reset-password";
+      fullPath: "/reset-password";
+      preLoaderRoute: typeof ResetPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sign-in": {
+      id: "/sign-in";
+      path: "/sign-in";
+      fullPath: "/sign-in";
+      preLoaderRoute: typeof SignInRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sign-up": {
+      id: "/sign-up";
+      path: "/sign-up";
+      fullPath: "/sign-up";
+      preLoaderRoute: typeof SignUpRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/verify": {
+      id: "/verify";
+      path: "/verify";
+      fullPath: "/verify";
+      preLoaderRoute: typeof VerifyRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/categories/": {
+      id: "/categories/";
+      path: "/categories";
+      fullPath: "/categories/";
+      preLoaderRoute: typeof CategoriesIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/transactions/": {
+      id: "/transactions/";
+      path: "/transactions";
+      fullPath: "/transactions/";
+      preLoaderRoute: typeof TransactionsIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/transactions/$transactionId": {
+      id: "/transactions/$transactionId";
+      path: "/transactions/$transactionId";
+      fullPath: "/transactions/$transactionId";
+      preLoaderRoute: typeof TransactionsTransactionIdRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/transactions/new": {
+      id: "/transactions/new";
+      path: "/transactions/new";
+      fullPath: "/transactions/new";
+      preLoaderRoute: typeof TransactionsNewRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -304,13 +264,11 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   VerifyRoute: VerifyRoute,
-  AccountsAccountIdRoute: AccountsAccountIdRoute,
   TransactionsTransactionIdRoute: TransactionsTransactionIdRoute,
   TransactionsNewRoute: TransactionsNewRoute,
-  AccountsIndexRoute: AccountsIndexRoute,
   CategoriesIndexRoute: CategoriesIndexRoute,
   TransactionsIndexRoute: TransactionsIndexRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();
