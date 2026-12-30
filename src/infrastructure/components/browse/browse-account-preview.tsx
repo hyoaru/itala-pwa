@@ -8,28 +8,40 @@ interface BrowseAccountPreviewProps {
 export const BrowseAccountPreview = ({ row }: BrowseAccountPreviewProps) => (
   <section
     className="browse-account-preview"
-    aria-label={`${row.name} · ${row.typeLabel} preview`}
+    role="region"
+    aria-label={`${row.name} preview`}
     aria-live="polite"
   >
-    <div className="browse-account-preview__top">
-      <AccountIcon icon={row.icon} />
-      <div className="browse-account-preview__title">
+    <AccountIcon icon={row.icon} />
+    <div className="browse-account-preview__copy">
+      <div className="browse-account-preview__top">
         <strong className="browse-account-preview__name">{row.name}</strong>
         <span className="browse-account-preview__type">{row.typeLabel}</span>
       </div>
+      <p
+        className={
+          row.incoming
+            ? "browse-account-preview__amount browse-account-preview__amount--in"
+            : "browse-account-preview__amount"
+        }
+      >
+        {row.amountLabel}
+        {row.spentLabel && <small> spent</small>}
+      </p>
+      {row.activityCopy && (
+        <p className="browse-account-preview__meta">{row.activityCopy}</p>
+      )}
     </div>
-    <p
-      className={
-        row.incoming
-          ? "browse-account-preview__amount browse-account-preview__amount--in"
-          : "browse-account-preview__amount"
-      }
-    >
-      {row.amountLabel}
-      {row.spentLabel && <small> spent</small>}
-    </p>
-    {row.activityCopy && (
-      <p className="browse-account-preview__meta">{row.activityCopy}</p>
-    )}
+  </section>
+);
+
+export const BrowseAccountPreviewDeleted = () => (
+  <section
+    className="browse-account-preview browse-account-preview--deleted"
+    role="region"
+    aria-label="Deleted account preview"
+    aria-live="polite"
+  >
+    <p className="browse-account-preview__deleted">Deleted account</p>
   </section>
 );

@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest";
+import { Account } from "@/domain/entities";
 import { mockAccountActivityCopy } from "@/infrastructure/adapters/mock/account-activity";
-import { mockAccounts } from "@/infrastructure/adapters/mock/seed";
+import {
+  mockAccounts,
+  mockTransactions,
+} from "@/infrastructure/adapters/mock/seed";
 import {
   accountIconKeyFor,
   resolveAccountIconKey,
 } from "../ui/account-icon-key";
 import {
   accountGroupsForFilter,
+  accountPreviewFor,
+  buildAccountActivityCopy,
   buildBrowseAccountsView,
   changeAccountsFilter,
+  closeAccountPreview,
   INITIAL_ACCOUNTS_VIEW_STATE,
   selectAccountPreview,
+  shouldDismissAccountPreviewOnFocusLeave,
+  shouldDismissAccountPreviewOnKey,
   toggleAccountPreview,
 } from "./browse-accounts-view-model";
 
@@ -177,5 +186,142 @@ describe("browse accounts view model", () => {
     state = selectAccountPreview(state, "mock-cash");
     state = changeAccountsFilter(state, "expense");
     expect(state).toEqual({ filter: "expense", selectedAccountId: null });
+  });
+
+  it("closes the preview on escape, blur/focus leave, and explicit close", () => {
+    const selected = selectAccountPreview(
+      INITIAL_ACCOUNTS_VIEW_STATE,
+      "mock-cash",
+    );
+
+    expect(shouldDismissAccountPreviewOnKey("mock-cash", "Escape")).toBe(true);
+    expect(shouldDismissAccountPreviewOnKey("mock-cash", "Enter")).toBe(false);
+    expect(shouldDismissAccountPreviewOnKey(null, "Escape")).toBe(false);
+
+    expect(shouldDismissAccountPreviewOnFocusLeave("mock-cash", false)).toBe(
+      true,
+    );
+    expect(shouldDismissAccountPreviewOnFocusLeave("mock-cash", true)).toBe(
+      false,
+    );
+    expect(shouldDismissAccountPreviewOnFocusLeave(null, false)).toBe(false);
+
+    expect(closeAccountPreview(selected)).toEqual(INITIAL_ACCOUNTS_VIEW_STATE);
+  });
+
+  it("derives the guide 13 recent activity line from live entries with fallback copy", () => {
+    const transactions = mockTransactions();
+    const cashEntries = transactions.filter(
+      (entry) => entry.accountId === "mock-cash",
+    );
+    const salaryEntries = transactions.filter(
+      (entry) => entry.accountId === "mock-salary",
+    );
+
+    expect(buildAccountActivityCopy(cashEntries)).toBe(
+      "Weekly groceries · Bus fare · Nov 12 split",
+    );
+    expect(buildAccountActivityCopy(salaryEntries)).toBe("Payday · Nov 18");
+    expect(buildAccountActivityCopy([], "Fixture fallback")).toBe(
+      "Fixture fallback",
+    );
+    expect(
+      buildAccountActivityCopy(
+        transactions.filter((entry) => entry.accountId === "mock-groceries"),
+        mockAccountActivityCopy()["mock-groceries"],
+      ),
+    ).toBe("Weekly groceries · Nov 20 · Nov 12 split");
+  });
+
+  it("resolves the preview account and a plain deleted fallback", () => {
+    const view = buildBrowseAccountsView(
+      mockAccounts(),
+      mockAccountActivityCopy(),
+    );
+
+    expect(accountPreviewFor(view.groups, null)).toBeNull();
+    const preview = accountPreviewFor(view.groups, "mock-cash");
+    expect(preview?.kind).toBe("account");
+    if (preview?.kind === "account") {
+      expect(preview.row.name).toBe("Cash");
+      expect(preview.row.typeLabel).toBe("Asset");
+      expect(preview.row.activityCopy).toBe(
+        "Weekly groceries · Bus fare · Nov 12 split",
+      );
+    }
+
+    expect(accountPreviewFor(view.groups, "mock-missing")).toEqual({
+      kind: "deleted",
+    });
+
+    const blankAccount = new Account({
+      id: "mock-blank",
+      name: "   ",
+      balance: "0",
+      type: "asset",
+      createdAt: new Date("2026-11-01T00:00:00Z"),
+      updatedAt: new Date("2026-11-01T00:00:00Z"),
+    });
+    const blankView = buildBrowseAccountsView([blankAccount]);
+    expect(accountPreviewFor(blankView.groups, "mock-blank")).toEqual({
+      kind: "deleted",
+    });
+  });
+
+  it("prefers account type/icon metadata and falls back to type defaults", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const accounts = [
+      new Account({
+        id: "bank",
+        name: "Bank",
+        balance: "100",
+        type: "asset",
+        icon: "bank",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "mystery-income",
+        name: "Mystery",
+        balance: "200",
+        type: "income",
+        icon: "",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "cash-typed",
+        name: "Cash",
+        balance: "50",
+        type: "asset",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ];
+    const view = buildBrowseAccountsView(accounts);
+    const rows = Object.fromEntries(
+      view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]),
+    );
+
+    expect(rows.bank).toMatchObject({
+      name: "Bank",
+      type: "asset",
+      typeLabel: "Asset",
+      icon: "bank",
+    });
+    expect(rows["mystery-income"]).toMatchObject({
+      name: "Mystery",
+      type: "income",
+      typeLabel: "Income",
+      icon: "briefcase",
+      incoming: true,
+      amountLabel: "+₱200.00",
+    });
+    expect(rows["cash-typed"]).toMatchObject({
+      name: "Cash",
+      type: "asset",
+      typeLabel: "Asset",
+      icon: "wallet",
+    });
   });
 });

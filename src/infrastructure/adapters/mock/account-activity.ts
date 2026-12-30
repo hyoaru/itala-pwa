@@ -1,5 +1,6 @@
-// Local preview copy fixture from guide 13. Ticket 04 replaces this behind the
-// account preview seam when the L3 account statement read is wired.
+// Guide-13 fixture used only when live per-account entries are unavailable or
+// empty. Replace behind the account-activity hook once L3 `/accounts/{id}/entries`
+// (backend ticket 04) lands.
 export const mockAccountActivityCopy = (): Record<string, string> => ({
   "mock-cash": "Weekly groceries · Bus fare · Nov 12 split",
   "mock-groceries": "Weekly groceries · Nov 20 · Nov 12 split",

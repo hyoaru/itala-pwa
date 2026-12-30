@@ -5,13 +5,15 @@ import {
   useTransactionActions,
 } from "@/infrastructure/hooks";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { BrowseAccountFilterRow } from "./browse-account-filter-row";
 import { BrowseAccountList } from "./browse-account-list";
 import {
   accountGroupsForFilter,
+  buildAccountActivityCopy,
   buildBrowseAccountsView,
   changeAccountsFilter,
+  closeAccountPreview,
   INITIAL_ACCOUNTS_VIEW_STATE,
   selectAccountPreview,
   type AccountsFilter,
@@ -32,7 +34,9 @@ export const BrowseContent = () => {
   const { findAccountsInfinite } = useAccountActions();
   const { findTransactionsInfinite } = useTransactionActions();
   const reversedPairs = useBrowseReversedActivity();
-  const accountActivity = useBrowseAccountActivity();
+  const accountActivity = useBrowseAccountActivity(
+    accountState.selectedAccountId,
+  );
   const { data: accountsData } = useSuspenseInfiniteQuery(
     findAccountsInfinite(),
   );
@@ -43,7 +47,16 @@ export const BrowseContent = () => {
   const accounts = accountsData.pages.flatMap((page) => page.items);
   const transactions = transactionsData.pages.flatMap((page) => page.items);
   const view = buildBrowseView(accounts, transactions, reversedPairs);
-  const accountsView = buildBrowseAccountsView(accounts, accountActivity);
+  const selectedActivityCopy = buildAccountActivityCopy(
+    accountActivity.entries,
+    accountActivity.fallbackCopy,
+  );
+  const accountsView = buildBrowseAccountsView(
+    accounts,
+    accountState.selectedAccountId
+      ? { [accountState.selectedAccountId]: selectedActivityCopy }
+      : {},
+  );
   const visibleAccountGroups = accountGroupsForFilter(
     accountsView,
     accountState.filter,
@@ -65,9 +78,13 @@ export const BrowseContent = () => {
     setAccountState((state) => changeAccountsFilter(state, next));
   };
 
-  const handleSelectAccount = (accountId: string) => {
+  const handleSelectAccount = useCallback((accountId: string) => {
     setAccountState((state) => selectAccountPreview(state, accountId));
-  };
+  }, []);
+
+  const handleCloseAccountPreview = useCallback(() => {
+    setAccountState(closeAccountPreview);
+  }, []);
 
   return (
     <>
@@ -110,6 +127,7 @@ export const BrowseContent = () => {
             groups={visibleAccountGroups}
             selectedAccountId={accountState.selectedAccountId}
             onSelectAccount={handleSelectAccount}
+            onClosePreview={handleCloseAccountPreview}
           />
         </>
       )}

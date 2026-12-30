@@ -10,6 +10,8 @@ export interface FindItem {
   id: string;
   name: string;
   balance: string;
+  type?: string;
+  icon?: string;
   created_at: string;
   updated_at: string;
 }

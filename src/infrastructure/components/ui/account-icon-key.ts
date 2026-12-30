@@ -1,3 +1,7 @@
+import type { AccountType } from "@/domain/value-objects";
+
+export type { AccountType };
+
 export const ACCOUNT_ICON_KEYS = [
   "wallet",
   "cash",
@@ -12,8 +16,6 @@ export const ACCOUNT_ICON_KEYS = [
 ] as const;
 
 export type AccountIconKey = (typeof ACCOUNT_ICON_KEYS)[number];
-
-export type AccountType = "asset" | "liability" | "income" | "expense";
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   asset: "Asset",

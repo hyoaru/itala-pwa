@@ -42,6 +42,7 @@ export class MockAccountRepository implements AccountRepository {
         id,
         name: name.trim(),
         balance: "0",
+        type: "asset",
         createdAt: now,
         updatedAt: now,
       }),
@@ -71,6 +72,8 @@ export class MockAccountRepository implements AccountRepository {
       id: account.id,
       name: name.trim(),
       balance: account.balance,
+      type: account.type,
+      icon: account.icon,
       createdAt: account.createdAt,
       updatedAt: new Date(),
     });

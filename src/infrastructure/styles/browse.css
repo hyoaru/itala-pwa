@@ -186,8 +186,13 @@
   letter-spacing: 0;
 }
 .browse-account-preview {
-  margin: 10px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-sizing: border-box;
+  margin: 12px 0 6px;
   padding: 13px 14px;
+  border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--flat);
@@ -195,17 +200,15 @@
 .browse-account-preview .it-account-icon {
   background: var(--background);
 }
-.browse-account-preview__top {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.browse-account-preview__title {
-  display: flex;
+.browse-account-preview__copy {
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 2px;
+}
+.browse-account-preview__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 }
 .browse-account-preview__name {
   font-size: 13px;
@@ -216,7 +219,7 @@
   font-size: 10px;
 }
 .browse-account-preview__amount {
-  margin: 9px 0 0;
+  margin: 5px 0 0;
   font-family: var(--font-heading);
   font-size: 24px;
   font-weight: 600;
@@ -239,4 +242,13 @@
   color: var(--muted);
   font-size: 10px;
   line-height: 1.4;
+}
+.browse-account-preview--deleted {
+  display: block;
+}
+.browse-account-preview__deleted {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
 }
