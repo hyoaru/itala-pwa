@@ -1,17 +1,25 @@
 import {
   readKeepSignedIn,
+  SIGN_IN_VERIFY_PATH,
   SignInScreen,
   type SignInFieldErrors,
   type SignInNotice,
   submitSignIn,
+  UNVERIFIED_EMAIL_NOTICE,
   validateSignIn,
   writeKeepSignedIn,
 } from "@/infrastructure/components";
 import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
 import { useIdentityActions } from "@/infrastructure/hooks/identity";
+import {
+  clearSignInNotice,
+  readSignInNotice,
+  rememberPendingSignUp,
+  rememberVerifyNotice,
+} from "@/infrastructure/stores/auth-flow";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/sign-in")({
   beforeLoad: ({ context }) => {
@@ -34,8 +42,11 @@ function RouteComponent() {
   const [keepSignedIn, setKeepSignedIn] = useState(() => readKeepSignedIn());
   const [fieldErrors, setFieldErrors] = useState<SignInFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  // Ticket 16 seam: supply a SignInNotice from session-ended or unverified-email state.
-  const notice: SignInNotice | null = null;
+  const [notice] = useState<SignInNotice | null>(() => readSignInNotice());
+
+  useEffect(() => {
+    clearSignInNotice();
+  }, []);
 
   const clearFieldError = (field: keyof SignInFieldErrors) => {
     setFieldErrors((current) => {
@@ -78,10 +89,14 @@ function RouteComponent() {
       {
         signIn: (request) => signInMutation.mutateAsync(request),
         setSession,
-        navigate: (to) => navigate({ to }),
+        navigate: (to) => {
+          if (to === SIGN_IN_VERIFY_PATH) {
+            rememberVerifyNotice(UNVERIFIED_EMAIL_NOTICE);
+          }
+          navigate({ to });
+        },
         writeKeepSignedIn,
-        rememberVerificationEmail: (value) =>
-          sessionStorage.setItem("VERIFICATION_EMAIL", value),
+        rememberPendingVerification: rememberPendingSignUp,
       },
     );
 

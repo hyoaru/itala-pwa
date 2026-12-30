@@ -127,6 +127,7 @@ describe("submitSignIn", () => {
     const setSession = vi.fn();
     const navigate = vi.fn();
     const rememberVerificationEmail = vi.fn();
+    const rememberPendingVerification = vi.fn();
 
     const result = await submitSignIn(
       { email: "jiya@example.com", password: "secret", keepSignedIn: true },
@@ -139,6 +140,7 @@ describe("submitSignIn", () => {
         setSession,
         navigate,
         rememberVerificationEmail,
+        rememberPendingVerification,
       },
     );
 
@@ -147,6 +149,10 @@ describe("submitSignIn", () => {
       email: "jiya@example.com",
     });
     expect(rememberVerificationEmail).toHaveBeenCalledWith("jiya@example.com");
+    expect(rememberPendingVerification).toHaveBeenCalledWith({
+      email: "jiya@example.com",
+      password: "secret",
+    });
     expect(navigate).toHaveBeenCalledWith("/verify");
     expect(setSession).not.toHaveBeenCalled();
   });

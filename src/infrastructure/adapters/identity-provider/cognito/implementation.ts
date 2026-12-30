@@ -2,11 +2,13 @@ import {
   IdentityProviderCodeDeliveryFailureError,
   IdentityProviderEmailAlreadyExistsError,
   IdentityProviderError,
+  IdentityProviderExpiredCodeError,
   IdentityProviderInvalidCodeError,
   IdentityProviderInvalidCredentialsError,
   IdentityProviderInvalidEmailError,
   IdentityProviderInvalidPasswordError,
   IdentityProviderPasswordResetRequiredError,
+  IdentityProviderResendLimitError,
   IdentityProviderUserNotFoundError,
   IdentityProviderUserNotVerifiedError,
   type IdentityProvider,
@@ -87,6 +89,14 @@ export class CognitoIdentityProvider implements IdentityProvider {
         error instanceof InvalidEmailRoleAccessPolicyException
       ) {
         throw new IdentityProviderInvalidEmailError(email, { cause: error });
+      }
+      if (
+        error instanceof CodeDeliveryFailureException ||
+        error instanceof LimitExceededException
+      ) {
+        throw new IdentityProviderCodeDeliveryFailureError(email, {
+          cause: error,
+        });
       }
       const message = error instanceof Error ? error.message : String(error);
       throw new IdentityProviderError(`Identity provider error: ${message}`, {
@@ -219,10 +229,10 @@ export class CognitoIdentityProvider implements IdentityProvider {
       if (error instanceof IdentityProviderError) {
         throw error;
       }
-      if (
-        error instanceof CodeMismatchException ||
-        error instanceof ExpiredCodeException
-      ) {
+      if (error instanceof ExpiredCodeException) {
+        throw new IdentityProviderExpiredCodeError({ cause: error });
+      }
+      if (error instanceof CodeMismatchException) {
         throw new IdentityProviderInvalidCodeError({ cause: error });
       }
       if (error instanceof UserNotFoundException) {
@@ -247,13 +257,13 @@ export class CognitoIdentityProvider implements IdentityProvider {
       if (error instanceof IdentityProviderError) {
         throw error;
       }
-      if (
-        error instanceof CodeDeliveryFailureException ||
-        error instanceof LimitExceededException
-      ) {
+      if (error instanceof CodeDeliveryFailureException) {
         throw new IdentityProviderCodeDeliveryFailureError(email, {
           cause: error,
         });
+      }
+      if (error instanceof LimitExceededException) {
+        throw new IdentityProviderResendLimitError(email, { cause: error });
       }
       if (error instanceof UserNotFoundException) {
         throw new IdentityProviderUserNotFoundError(email, { cause: error });
@@ -313,10 +323,10 @@ export class CognitoIdentityProvider implements IdentityProvider {
       if (error instanceof IdentityProviderError) {
         throw error;
       }
-      if (
-        error instanceof CodeMismatchException ||
-        error instanceof ExpiredCodeException
-      ) {
+      if (error instanceof ExpiredCodeException) {
+        throw new IdentityProviderExpiredCodeError({ cause: error });
+      }
+      if (error instanceof CodeMismatchException) {
         throw new IdentityProviderInvalidCodeError({ cause: error });
       }
       if (error instanceof InvalidPasswordException) {

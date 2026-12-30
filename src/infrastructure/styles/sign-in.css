@@ -69,6 +69,35 @@
 .login-form .it-field + .it-field {
   margin-top: 15px;
 }
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field-row .it-field {
+  min-width: 0;
+}
+.login-form .field-row .it-field + .it-field {
+  margin-top: 0;
+}
+.signup-form .field-row {
+  margin-top: 15px;
+}
+.signup-form .field-row + .it-field {
+  margin-top: 15px;
+}
+.field-hint {
+  margin: 6px 2px 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.signup-form .it-btn {
+  margin-top: 16px;
+}
+.stack-form .it-btn {
+  margin-top: 19px;
+}
 .login-form .it-field__control[aria-invalid="true"] {
   border-color: var(--danger);
 }
@@ -133,6 +162,22 @@
   border-radius: var(--r-control);
   color: var(--danger-ink);
   background: var(--danger-soft);
+}
+.login-status.is-status {
+  color: var(--muted);
+}
+.resend-row {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.resend-row .text-action {
+  margin-left: 4px;
+}
+.text-action:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
 }
 .login-foot {
   margin: 16px 0 0;

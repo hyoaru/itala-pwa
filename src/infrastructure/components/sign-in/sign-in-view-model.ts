@@ -95,6 +95,10 @@ export interface SignInSubmitDeps {
   navigate: (to: typeof SIGN_IN_HOME_PATH | typeof SIGN_IN_VERIFY_PATH) => void;
   writeKeepSignedIn?: (keepSignedIn: boolean) => void;
   rememberVerificationEmail?: (email: string) => void;
+  rememberPendingVerification?: (credentials: {
+    email: string;
+    password: string;
+  }) => void;
 }
 
 export type SignInSubmitResult =
@@ -126,6 +130,10 @@ export const submitSignIn = async (
     const outcome = describeSignInError(error, validation.email);
     if (outcome.kind === "verify") {
       deps.rememberVerificationEmail?.(outcome.email);
+      deps.rememberPendingVerification?.({
+        email: validation.email,
+        password: validation.password,
+      });
       deps.navigate(SIGN_IN_VERIFY_PATH);
       return { status: "verify", email: outcome.email };
     }
@@ -172,12 +180,4 @@ export const writeKeepSignedIn = (
 
 // Ticket 16 seam: render these through SignInScreen's `notice` slot instead of
 // implementing the session-ended notice or unverified-email recovery here.
-export const SESSION_ENDED_NOTICE = {
-  title: "Your session ended",
-  message: "Sign in again to pick up where you left off.",
-} as const;
-
-export const UNVERIFIED_EMAIL_NOTICE = {
-  title: "Check your email",
-  message: "This email isn't verified yet. Check your inbox for the code.",
-} as const;
+export { SESSION_ENDED_NOTICE, UNVERIFIED_EMAIL_NOTICE } from "../auth-copy";

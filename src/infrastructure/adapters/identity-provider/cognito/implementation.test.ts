@@ -29,11 +29,13 @@ import {
   IdentityProviderCodeDeliveryFailureError,
   IdentityProviderEmailAlreadyExistsError,
   IdentityProviderError,
+  IdentityProviderExpiredCodeError,
   IdentityProviderInvalidCodeError,
   IdentityProviderInvalidCredentialsError,
   IdentityProviderInvalidEmailError,
   IdentityProviderInvalidPasswordError,
   IdentityProviderPasswordResetRequiredError,
+  IdentityProviderResendLimitError,
   IdentityProviderUserNotFoundError,
   IdentityProviderUserNotVerifiedError,
 } from "@/application/ports/identity-provider";
@@ -139,6 +141,21 @@ describe("CognitoIdentityProvider", () => {
     await expect(
       provider.signUp("ada@example.com", "Ada", "Lovelace", "Password1!"),
     ).rejects.toBeInstanceOf(IdentityProviderInvalidEmailError);
+  });
+
+  it("throws a code-delivery-failure error when sign-up cannot send the code", async () => {
+    const sendMock = vi.fn();
+    const provider = new CognitoIdentityProvider(
+      { send: sendMock } as unknown as CognitoIdentityProviderClient,
+      "client-123",
+    );
+    sendMock.mockRejectedValue(
+      new CodeDeliveryFailureException({ message: "x", $metadata: {} }),
+    );
+
+    await expect(
+      provider.signUp("ada@example.com", "Ada", "Lovelace", "Password1!"),
+    ).rejects.toBeInstanceOf(IdentityProviderCodeDeliveryFailureError);
   });
 
   it("wraps unknown errors in a generic identity provider error", async () => {
@@ -448,7 +465,7 @@ describe("CognitoIdentityProvider", () => {
     ).rejects.toBeInstanceOf(IdentityProviderInvalidCodeError);
   });
 
-  it("throws an invalid-code error when the code has expired", async () => {
+  it("throws an expired-code error when the code has expired", async () => {
     const sendMock = vi.fn();
     const provider = new CognitoIdentityProvider(
       { send: sendMock } as unknown as CognitoIdentityProviderClient,
@@ -460,7 +477,7 @@ describe("CognitoIdentityProvider", () => {
 
     await expect(
       provider.verify("ada@example.com", "123456"),
-    ).rejects.toBeInstanceOf(IdentityProviderInvalidCodeError);
+    ).rejects.toBeInstanceOf(IdentityProviderExpiredCodeError);
   });
 
   it("throws a user-not-found error when the user is missing", async () => {
@@ -524,7 +541,7 @@ describe("CognitoIdentityProvider", () => {
     ).rejects.toBeInstanceOf(IdentityProviderCodeDeliveryFailureError);
   });
 
-  it("throws a code-delivery-failure error when rate limited", async () => {
+  it("throws a resend-limit error when the resend is rate limited", async () => {
     const sendMock = vi.fn();
     const provider = new CognitoIdentityProvider(
       { send: sendMock } as unknown as CognitoIdentityProviderClient,
@@ -536,7 +553,7 @@ describe("CognitoIdentityProvider", () => {
 
     await expect(
       provider.sendVerification("ada@example.com"),
-    ).rejects.toBeInstanceOf(IdentityProviderCodeDeliveryFailureError);
+    ).rejects.toBeInstanceOf(IdentityProviderResendLimitError);
   });
 
   it("throws a user-not-found error when the user is missing", async () => {

@@ -6,5 +6,7 @@ export * from "./email-already-exists-error";
 export * from "./invalid-password-error";
 export * from "./invalid-email-error";
 export * from "./invalid-code-error";
+export * from "./expired-code-error";
 export * from "./user-not-found-error";
 export * from "./code-delivery-failure-error";
+export * from "./resend-limit-error";

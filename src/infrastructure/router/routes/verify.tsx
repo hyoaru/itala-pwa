@@ -1,195 +1,136 @@
 import {
-  IdentityProviderCodeDeliveryFailureError,
-  IdentityProviderError,
-  IdentityProviderInvalidCodeError,
-  IdentityProviderUserNotFoundError,
-} from "@/application/ports/identity-provider";
-import { useIdentityActions } from "@/infrastructure/hooks";
-import { getFieldError } from "@/infrastructure/forms";
-import { Button, Form, InputOTP, TextField, toast } from "@heroui/react";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+  type AuthNotice,
+  VERIFY_EMAIL_COPY,
+  VERIFY_REQUIRED_NOTICE,
+  VerifyEmailScreen,
+  resendVerificationCode,
+  submitVerification,
+  validateVerifyCode,
+} from "@/infrastructure/components";
+import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
+import { useIdentityActions } from "@/infrastructure/hooks/identity";
 import {
-  createFileRoute,
-  Link,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
-import { ArrowLeft, NotebookPen } from "lucide-react";
-import { z } from "zod";
+  clearPendingSignUp,
+  clearVerifyNotice,
+  readPendingSignUp,
+  readVerifyNotice,
+  rememberSignInNotice,
+} from "@/infrastructure/stores/auth-flow";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/verify")({
-  beforeLoad: () => {
-    const email = sessionStorage.getItem("VERIFICATION_EMAIL");
-    if (!email) throw redirect({ to: "/sign-in" });
+  beforeLoad: ({ context }) => {
+    if (context.authenticationSession.isAuthenticated) {
+      throw redirect({ to: "/dashboard" });
+    }
+    if (!readPendingSignUp()) {
+      rememberSignInNotice(VERIFY_REQUIRED_NOTICE);
+      throw redirect({ to: "/sign-in" });
+    }
   },
   component: RouteComponent,
 });
 
-const { fieldContext, formContext } = createFormHookContexts();
-
-const { useAppForm } = createFormHook({
-  fieldComponents: {
-    InputOTP,
-    TextField,
-  },
-  formComponents: {
-    Button,
-  },
-  fieldContext,
-  formContext,
-});
-
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
+  const pending = readPendingSignUp();
+  const email = pending?.email ?? "";
+  const password = pending?.password ?? "";
+  const { setSession } = useAuthenticationSessionContext();
   const navigate = useNavigate();
-  const email = sessionStorage.getItem("VERIFICATION_EMAIL") ?? "";
-  const { verifyAccount, sendAccountVerification } = useIdentityActions();
-  const verifyAccountMutation = useMutation(verifyAccount());
-  const sendAccountVerificationMutation = useMutation(
-    sendAccountVerification(),
-  );
+  const { verifyAccount, sendAccountVerification, signIn } =
+    useIdentityActions();
+  const verifyMutation = useMutation(verifyAccount());
+  const resendMutation = useMutation(sendAccountVerification());
+  const signInMutation = useMutation(signIn());
 
-  const form = useAppForm({
-    defaultValues: {
-      code: "",
-    },
-    validators: {
-      onChange: z.object({
-        code: z.string().length(6),
-      }),
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        await verifyAccountMutation.mutateAsync({
-          email: email,
-          code: value.code,
-        });
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string>();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
+  const [notice] = useState<AuthNotice | null>(() => readVerifyNotice());
 
-        form.reset();
-        sessionStorage.removeItem("VERIFICATION_EMAIL");
-        toast("Email verified successfully!", { variant: "success" });
-        navigate({ to: "/" });
-      } catch (error) {
-        if (error instanceof IdentityProviderInvalidCodeError) {
-          toast("Invalid or expired code. Please try again.", {
-            variant: "danger",
-          });
-        } else if (error instanceof IdentityProviderError) {
-          toast(`An unexpected error has occured: ${error.message}`, {
-            variant: "danger",
-          });
-        } else {
-          toast("An unexpected error has occured", {
-            variant: "danger",
-          });
-        }
-      }
-    },
-  });
+  useEffect(() => {
+    clearVerifyNotice();
+  }, []);
 
-  const onResend = async () => {
-    try {
-      await sendAccountVerificationMutation.mutateAsync({
-        email: email,
-      });
-      toast("Email verification sent", { variant: "success" });
-    } catch (error) {
-      if (error instanceof IdentityProviderCodeDeliveryFailureError) {
-        toast("Could not resend the code. Please try again.", {
-          variant: "danger",
-        });
-      } else if (error instanceof IdentityProviderUserNotFoundError) {
-        toast("No account found for this email", { variant: "danger" });
-      } else if (error instanceof IdentityProviderError) {
-        toast(`An unexpected error has occured: ${error.message}`, {
-          variant: "danger",
-        });
-      } else {
-        toast("An unexpected error has occured", {
-          variant: "danger",
-        });
-      }
+  const handleCodeChange = (value: string) => {
+    setCode(value);
+    setCodeError(undefined);
+    setFormError(null);
+  };
+
+  const handleCodeBlur = () => {
+    const result = validateVerifyCode({ code });
+    setCodeError(result.valid ? undefined : result.errors.code);
+  };
+
+  const handleSubmit = async () => {
+    setFormError(null);
+    setResendStatus(null);
+    setResendError(null);
+    const result = await submitVerification(
+      { email, password, code },
+      {
+        verifyAccount: (request) => verifyMutation.mutateAsync(request),
+        signIn: (request) => signInMutation.mutateAsync(request),
+        setSession,
+        navigateHome: () => navigate({ to: "/dashboard" }),
+        navigateSignIn: (nextNotice) => {
+          rememberSignInNotice(nextNotice);
+          navigate({ to: "/sign-in" });
+        },
+        clearPending: clearPendingSignUp,
+      },
+    );
+
+    if (result.status === "invalid") {
+      setCodeError(result.errors.code);
+      return;
+    }
+    if (result.status === "error") {
+      setFormError(result.message);
+      return;
+    }
+    if (result.status === "signed-in") {
+      setCodeError(undefined);
+      setCode("");
     }
   };
 
-  return (
-    <>
-      <div className="h-full w-full space-y-8">
-        <div className="relative flex w-full items-center justify-center text-3xl">
-          <div className="absolute flex w-full justify-start">
-            <Link to="/" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
-              <ArrowLeft className="" />
-            </Link>
-          </div>
-          <span className="inline-flex items-center gap-1">
-            <NotebookPen className="bg-accent text-on-accent rounded-small h-[1em] w-[1em] p-0.5" />
-            <span className="font-heading font-semibold">ITALA</span>
-          </span>
-        </div>
-        <div className="flex flex-col items-center">
-          <p className="page-title">Confirm your email</p>
-          <p className="text-muted text-center text-sm">
-            We sent a 6-digit confirmation code to {email}
-          </p>
-        </div>
-        <Form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit(e);
-          }}
-        >
-          <form.AppField name="code">
-            {(field) => {
-              const { isInvalid } = getFieldError(field);
-              return (
-                <div className="flex flex-col items-center gap-2">
-                  <field.InputOTP
-                    maxLength={6}
-                    isInvalid={isInvalid}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e)}
-                    variant="secondary"
-                    className="mx-auto w-fit"
-                  >
-                    <InputOTP.Group>
-                      <InputOTP.Slot index={0} />
-                      <InputOTP.Slot index={1} />
-                      <InputOTP.Slot index={2} />
-                    </InputOTP.Group>
-                    <InputOTP.Separator />
-                    <InputOTP.Group>
-                      <InputOTP.Slot index={3} />
-                      <InputOTP.Slot index={4} />
-                      <InputOTP.Slot index={5} />
-                    </InputOTP.Group>
-                  </field.InputOTP>
-                  <p className="text-muted text-sm">
-                    Didn't receive a code?{" "}
-                    <button
-                      onClick={onResend}
-                      className="text-foreground font-medium underline"
-                    >
-                      Resend
-                    </button>
-                  </p>
-                </div>
-              );
-            }}
-          </form.AppField>
+  const handleResend = async () => {
+    setResendStatus(null);
+    setResendError(null);
+    setFormError(null);
+    const result = await resendVerificationCode(email, {
+      sendVerification: (request) => resendMutation.mutateAsync(request),
+    });
+    if (result.status === "sent") {
+      setResendStatus(VERIFY_EMAIL_COPY.resendSent(email));
+      return;
+    }
+    setResendError(result.message);
+  };
 
-          <form.AppForm>
-            <form.Button
-              type="submit"
-              className="w-full"
-              isDisabled={verifyAccountMutation.isPending}
-            >
-              Verify account
-            </form.Button>
-          </form.AppForm>
-        </Form>
-      </div>
-    </>
+  return (
+    <VerifyEmailScreen
+      email={email}
+      code={code}
+      pending={verifyMutation.isPending || signInMutation.isPending}
+      resending={resendMutation.isPending}
+      fieldError={codeError}
+      formError={formError}
+      resendStatus={resendStatus}
+      resendError={resendError}
+      notice={notice}
+      onCodeChange={handleCodeChange}
+      onCodeBlur={handleCodeBlur}
+      onSubmit={handleSubmit}
+      onResend={handleResend}
+      onSignIn={clearPendingSignUp}
+    />
   );
 }
