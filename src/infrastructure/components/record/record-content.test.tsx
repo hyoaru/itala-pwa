@@ -11,6 +11,8 @@ import {
 import {
   initialRecordState,
   setRecordDirection,
+  SWAP_BLOCKED_BY_SPLIT_MESSAGE,
+  toggleRecordSplit,
   type ConfirmationEntry,
   type RecordState,
 } from "./record-view-model";
@@ -138,6 +140,74 @@ describe("record form markup", () => {
     expect(html).not.toContain("Save transaction");
   });
 
+  it("renders guide 11's split state with full-width From tile, quiet link and surface split panel", () => {
+    const accounts = mockAccounts();
+    const state = toggleRecordSplit(initialRecordState(accounts), accounts);
+    const html = renderForm(state);
+
+    expect(html).toContain('value="850.00"');
+    expect(html).toContain('value="Split"');
+    expect(html).toContain('value="2026-11-12T18:15"');
+    expect(html).toContain(">Nov 12, 2026 · 6:15 PM</span>");
+    expect(html).toContain(
+      '<button type="button" aria-pressed="true">Money out</button>',
+    );
+    expect(html).toContain('class="flow-grid is-split"');
+    expect(html).toContain('aria-label="From pays account"');
+    expect(html).not.toContain('aria-label="To receives account"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain(">Use one account</span>");
+    expect(html).not.toContain(">Split across 3 accounts</span>");
+
+    expect(html).toContain(
+      'class="split-panel" aria-label="Split destinations"',
+    );
+    expect(html).toContain(">Cash pays ₱850.00 · destinations receive</p>");
+    expect(html).toContain('aria-label="First destination account"');
+    expect(html).toContain('aria-label="Second destination account"');
+    expect(html).toContain('aria-label="First destination amount"');
+    expect(html).toContain('aria-label="Second destination amount"');
+    expect(html).toContain(">Groceries</option>");
+    expect(html).toContain(">Transport</option>");
+    expect(html).toContain('value="600.00"');
+    expect(html).toContain('value="250.00"');
+    expect((html.match(/class="it-account-icon"/g) ?? []).length).toBe(3);
+
+    const panelStart = html.indexOf("split-panel");
+    const panelHtml = html.slice(
+      panelStart,
+      html.indexOf("</section>", panelStart),
+    );
+    expect(panelHtml).not.toContain("it-field__label");
+    expect(html.indexOf("quiet-row")).toBeLessThan(html.indexOf("split-panel"));
+    expect(html.indexOf("split-panel")).toBeLessThan(html.indexOf("it-slide"));
+  });
+
+  it("closes the split panel when switching to Money in without clearing values", () => {
+    const accounts = mockAccounts();
+    const split = toggleRecordSplit(initialRecordState(accounts), accounts);
+    const moneyIn = setRecordDirection(split, "in", accounts);
+    const html = renderForm(moneyIn);
+
+    expect(html).not.toContain("split-panel");
+    expect(html).toMatch(/disabled=""/);
+    expect(html).toContain(">Split across 3 accounts</span>");
+    expect(html).toContain('value="850.00"');
+    expect(html).toContain('value="Split"');
+    expect(html).toContain('value="2026-11-12T18:15"');
+    expect(html).toContain(">Salary</span>");
+    expect(html).toContain(">Cash</span>");
+  });
+
+  it("renders the split Switch accounts block message in plain words", () => {
+    const html = renderForm(undefined, {
+      status: { tone: "error", message: SWAP_BLOCKED_BY_SPLIT_MESSAGE },
+    });
+
+    expect(html).toContain("record-status is-error");
+    expect(html).toContain("Turn off the split before switching accounts.");
+  });
+
   it("renders Money in account flow with Split disabled and values preserved", () => {
     const accounts = mockAccounts();
     const state = setRecordDirection(
@@ -230,6 +300,30 @@ describe("entry recorded markup", () => {
     expect(html).toContain("it-confirmation__amount--in money-in");
     expect(html).toContain("+₱8,000.00");
     expect(html).toContain("it-confirmation__note");
+  });
+
+  it("renders split context in plain words on Entry recorded", () => {
+    const html = renderToStaticMarkup(
+      <EntryRecordedScreen
+        entry={{
+          description: "Split",
+          amountLabel: "−₱850.00",
+          accountName: "Cash → Groceries + Transport",
+          dateLabel: "Nov 12",
+          incoming: false,
+          note: "Cash pays ₱850.00. Groceries receives ₱600.00 and Transport receives ₱250.00.",
+        }}
+        onDone={noop}
+        onSeeInBrowse={noop}
+      />,
+    );
+
+    expect(html).toContain("Cash → Groceries + Transport");
+    expect(html).toContain("it-confirmation__note");
+    expect(html).toContain(
+      "Cash pays ₱850.00. Groceries receives ₱600.00 and Transport receives ₱250.00.",
+    );
+    expect(html).not.toContain("it-confirmation__amount--in");
   });
 
   it("keeps the confirmation entrance on opacity/transform and disables it under reduced motion", () => {

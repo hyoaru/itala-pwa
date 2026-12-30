@@ -1,4 +1,4 @@
-/* Record and Entry recorded layouts from design guides 09 and 10. */
+/* Record and Entry recorded layouts from design guides 09, 10 and 11. */
 .record-screen {
   position: relative;
   display: flex;
@@ -234,6 +234,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+.flow-grid.is-split {
+  grid-template-columns: 1fr;
+}
 .account-pick {
   position: relative;
   display: flex;
@@ -337,6 +340,60 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+.split-panel {
+  margin-top: 8px;
+  padding: 9px 10px 10px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.split-caption {
+  margin: 0 0 6px 1px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: 8px;
+  align-items: center;
+}
+.split-row + .split-row {
+  margin-top: 6px;
+}
+.split-row .it-field__control {
+  height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  background: var(--background);
+  font-size: 11px;
+}
+.split-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.split-control .it-account-icon {
+  position: absolute;
+  left: 7px;
+  z-index: 1;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+.split-control .it-account-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.split-control .it-field__control {
+  width: 100%;
+  padding-left: 39px;
+}
+.split-row .split-amount {
+  font-family: var(--font-heading);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .record-status {
   min-height: 15px;
   margin: 6px 0 0;
@@ -392,7 +449,8 @@
 }
 @media (pointer: coarse) {
   .desc-row .it-field__control,
-  .datetime-value {
+  .datetime-value,
+  .split-row .it-field__control {
     font-size: 16px;
   }
 }

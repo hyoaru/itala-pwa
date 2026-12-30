@@ -17,6 +17,12 @@ export interface RecordStatus {
   message: string;
 }
 
+export interface RecordSplitDestination {
+  id: string;
+  accountId: string;
+  amount: string;
+}
+
 export interface RecordState {
   direction: RecordDirection;
   amount: string;
@@ -25,6 +31,7 @@ export interface RecordState {
   fromAccountId: string;
   toAccountId: string;
   splitActive: boolean;
+  splitDestinations: RecordSplitDestination[];
 }
 
 export interface RecordPostingPayload {
@@ -66,6 +73,22 @@ export const RECORD_SAMPLE = {
   description: "Weekly groceries",
   occurredAt: "2026-11-20T09:41",
 } as const;
+
+export const RECORD_SPLIT_SAMPLE = {
+  amount: "850.00",
+  description: "Split",
+  occurredAt: "2026-11-12T18:15",
+  destinations: [
+    { accountName: "Groceries", amount: "600.00" },
+    { accountName: "Transport", amount: "250.00" },
+  ],
+} as const;
+
+export const MAX_RECORD_POSTINGS = 32;
+export const MAX_SPLIT_DESTINATIONS = MAX_RECORD_POSTINGS - 1;
+
+export const SWAP_BLOCKED_BY_SPLIT_MESSAGE =
+  "Turn off the split before switching accounts.";
 
 const MONTHS = [
   "Jan",
@@ -122,16 +145,47 @@ export const defaultAccountIdsFor = (
   };
 };
 
+export const defaultSplitDestinationsFor = (
+  accounts: readonly Account[],
+  fromAccountId: string = defaultAccountIdsFor("out", accounts).fromAccountId,
+): RecordSplitDestination[] => {
+  const fallbackAccounts = accounts.filter(
+    (account) => account.id !== fromAccountId,
+  );
+  return RECORD_SPLIT_SAMPLE.destinations.map((sample, index) => {
+    const matched = accountByName(accounts, sample.accountName);
+    const preferred =
+      matched && matched.id !== fromAccountId
+        ? matched
+        : (fallbackAccounts[index] ??
+          fallbackAccounts[0] ??
+          accounts[index] ??
+          accounts[0]);
+    return {
+      id: `split-${index + 1}`,
+      accountId: preferred?.id ?? "",
+      amount: sample.amount,
+    };
+  });
+};
+
 export const initialRecordState = (
   accounts: readonly Account[],
-): RecordState => ({
-  direction: "out",
-  amount: RECORD_SAMPLE.amount,
-  description: RECORD_SAMPLE.description,
-  occurredAt: RECORD_SAMPLE.occurredAt,
-  ...defaultAccountIdsFor("out", accounts),
-  splitActive: false,
-});
+): RecordState => {
+  const accountsForDirection = defaultAccountIdsFor("out", accounts);
+  return {
+    direction: "out",
+    amount: RECORD_SAMPLE.amount,
+    description: RECORD_SAMPLE.description,
+    occurredAt: RECORD_SAMPLE.occurredAt,
+    ...accountsForDirection,
+    splitActive: false,
+    splitDestinations: defaultSplitDestinationsFor(
+      accounts,
+      accountsForDirection.fromAccountId,
+    ),
+  };
+};
 
 export const setRecordDirection = (
   state: RecordState,
@@ -147,11 +201,119 @@ export const setRecordDirection = (
   };
 };
 
-export const swapRecordAccounts = (state: RecordState): RecordState => ({
+const isUntouchedSingleSample = (
+  state: RecordState,
+  accounts: readonly Account[],
+): boolean => {
+  const defaults = defaultAccountIdsFor("out", accounts);
+  const splitDestinations = defaultSplitDestinationsFor(
+    accounts,
+    defaults.fromAccountId,
+  );
+  return (
+    state.direction === "out" &&
+    state.amount === RECORD_SAMPLE.amount &&
+    state.description === RECORD_SAMPLE.description &&
+    state.occurredAt === RECORD_SAMPLE.occurredAt &&
+    state.fromAccountId === defaults.fromAccountId &&
+    state.toAccountId === defaults.toAccountId &&
+    state.splitDestinations.length === splitDestinations.length &&
+    state.splitDestinations.every(
+      (destination, index) =>
+        destination.accountId === splitDestinations[index]?.accountId &&
+        destination.amount === splitDestinations[index]?.amount,
+    )
+  );
+};
+
+export const toggleRecordSplit = (
+  state: RecordState,
+  accounts: readonly Account[],
+): RecordState => {
+  if (state.direction === "in") return state;
+  if (state.splitActive) return { ...state, splitActive: false };
+  if (!isUntouchedSingleSample(state, accounts)) {
+    return { ...state, splitActive: true };
+  }
+  const fromAccountId = defaultAccountIdsFor("out", accounts).fromAccountId;
+  return {
+    ...state,
+    splitActive: true,
+    amount: RECORD_SPLIT_SAMPLE.amount,
+    description: RECORD_SPLIT_SAMPLE.description,
+    occurredAt: RECORD_SPLIT_SAMPLE.occurredAt,
+    fromAccountId,
+    splitDestinations: defaultSplitDestinationsFor(accounts, fromAccountId),
+  };
+};
+
+export const updateSplitDestination = (
+  state: RecordState,
+  index: number,
+  patch: Partial<Omit<RecordSplitDestination, "id">>,
+): RecordState => ({
   ...state,
-  fromAccountId: state.toAccountId,
-  toAccountId: state.fromAccountId,
+  splitDestinations: state.splitDestinations.map((destination, position) =>
+    position === index ? { ...destination, ...patch } : destination,
+  ),
 });
+
+export const addSplitDestination = (
+  state: RecordState,
+  accounts: readonly Account[],
+): RecordState => {
+  if (state.splitDestinations.length >= MAX_SPLIT_DESTINATIONS) return state;
+  const last = state.splitDestinations[state.splitDestinations.length - 1];
+  const fallback =
+    accounts.find((account) => account.id !== state.fromAccountId) ??
+    accounts[0];
+  const nextNumber =
+    state.splitDestinations.reduce((highest, destination) => {
+      const match = /^split-(\d+)$/.exec(destination.id);
+      return match ? Math.max(highest, Number(match[1])) : highest;
+    }, 0) + 1;
+  return {
+    ...state,
+    splitDestinations: [
+      ...state.splitDestinations,
+      {
+        id: `split-${nextNumber}`,
+        accountId: last?.accountId ?? fallback?.id ?? "",
+        amount: "",
+      },
+    ],
+  };
+};
+
+export const removeSplitDestination = (
+  state: RecordState,
+  index: number,
+): RecordState => {
+  if (state.splitDestinations.length <= 1) return state;
+  return {
+    ...state,
+    splitDestinations: state.splitDestinations.filter(
+      (_destination, position) => position !== index,
+    ),
+  };
+};
+
+export const splitAccountCountFor = (state: RecordState): number =>
+  Math.max(2, state.splitDestinations.length + 1);
+
+export const splitToggleLabelFor = (state: RecordState): string =>
+  state.splitActive
+    ? "Use one account"
+    : `Split across ${splitAccountCountFor(state)} accounts`;
+
+export const swapRecordAccounts = (state: RecordState): RecordState =>
+  state.splitActive
+    ? state
+    : {
+        ...state,
+        fromAccountId: state.toAccountId,
+        toAccountId: state.fromAccountId,
+      };
 
 export const formatAmountInput = (raw: string): string => {
   const cleaned = raw.replace(/,/g, "").replace(/[^\d.]/g, "");
@@ -185,6 +347,16 @@ export const formatPesosFromMinor = (minor: bigint): string => {
   const [whole, fraction] = plain.split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `₱${grouped}.${fraction}`;
+};
+
+export const splitCaptionFor = (
+  state: RecordState,
+  accounts: readonly Account[],
+): string => {
+  const from = accounts.find((account) => account.id === state.fromAccountId);
+  const fromName = from?.name ?? "Choose account";
+  const total = amountToMinor(state.amount) ?? 0n;
+  return `${fromName} pays ${formatPesosFromMinor(total)} · destinations receive`;
 };
 
 export const formatDateTimeDisplay = (value: string): string => {
@@ -227,6 +399,84 @@ export const toOccurredAt = (value: string): string => {
   return parsed.toISOString();
 };
 
+const validateSplitForm = (
+  state: RecordState,
+  occurredAt: string,
+): RecordValidation => {
+  const total = amountToMinor(state.amount);
+  if (total === null) {
+    return { ok: false, message: "Add an amount over ₱0.00." };
+  }
+  if (state.fromAccountId.trim().length === 0) {
+    return {
+      ok: false,
+      message: "Choose the account that pays before saving.",
+    };
+  }
+  if (state.splitDestinations.length === 0) {
+    return { ok: false, message: "Add a destination before saving." };
+  }
+  if (1 + state.splitDestinations.length > MAX_RECORD_POSTINGS) {
+    return {
+      ok: false,
+      message: `A split can have up to ${MAX_RECORD_POSTINGS} postings.`,
+    };
+  }
+  if (
+    state.splitDestinations.some(
+      (destination) => destination.accountId.trim().length === 0,
+    )
+  ) {
+    return {
+      ok: false,
+      message: "Choose an account for every destination before saving.",
+    };
+  }
+  if (
+    state.splitDestinations.some(
+      (destination) => destination.accountId === state.fromAccountId,
+    )
+  ) {
+    return {
+      ok: false,
+      message: "A destination can't be the same account that pays.",
+    };
+  }
+  let shareTotal = 0n;
+  const shares: { accountId: string; minor: bigint }[] = [];
+  for (const destination of state.splitDestinations) {
+    const minor = amountToMinor(destination.amount);
+    if (minor === null) {
+      return {
+        ok: false,
+        message: "Add an amount over ₱0.00 for each destination.",
+      };
+    }
+    shareTotal += minor;
+    shares.push({ accountId: destination.accountId, minor });
+  }
+  if (shareTotal !== total) {
+    return {
+      ok: false,
+      message: `Split amounts need to add up to ${formatPesosFromMinor(total)}.`,
+    };
+  }
+  return {
+    ok: true,
+    payload: {
+      description: state.description.trim(),
+      occurredAt,
+      postings: [
+        { accountId: state.fromAccountId, amount: `-${toPlain(total)}` },
+        ...shares.map((share) => ({
+          accountId: share.accountId,
+          amount: toPlain(share.minor),
+        })),
+      ],
+    },
+  };
+};
+
 export const validateRecordForm = (state: RecordState): RecordValidation => {
   const description = state.description.trim();
   const missingDescription = description.length === 0;
@@ -246,6 +496,16 @@ export const validateRecordForm = (state: RecordState): RecordValidation => {
       message: "Choose a date and time before saving.",
     };
   }
+  const occurredAt = toOccurredAt(state.occurredAt);
+  if (!occurredAt) {
+    return {
+      ok: false,
+      message: "Choose a date and time before saving.",
+    };
+  }
+  if (state.splitActive && state.direction === "out") {
+    return validateSplitForm(state, occurredAt);
+  }
   const minor = amountToMinor(state.amount);
   if (minor === null) {
     return { ok: false, message: "Add an amount over ₱0.00." };
@@ -255,13 +515,6 @@ export const validateRecordForm = (state: RecordState): RecordValidation => {
   }
   if (state.fromAccountId === state.toAccountId) {
     return { ok: false, message: "Choose two different accounts." };
-  }
-  const occurredAt = toOccurredAt(state.occurredAt);
-  if (!occurredAt) {
-    return {
-      ok: false,
-      message: "Choose a date and time before saving.",
-    };
   }
   const magnitude = toPlain(minor);
   return {
@@ -296,10 +549,51 @@ export const attemptKeyFor = (
   return { fingerprint, key: generate() };
 };
 
+const joinWithAnd = (items: string[]): string => {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+};
+
+const buildSplitConfirmation = (
+  state: RecordState,
+  accounts: readonly Account[],
+): ConfirmationEntry => {
+  const minor = amountToMinor(state.amount) ?? 0n;
+  const from = accounts.find((item) => item.id === state.fromAccountId);
+  const fromName = from?.name ?? "Account";
+  const destinationViews = state.splitDestinations.map((destination) => {
+    const account = accounts.find((item) => item.id === destination.accountId);
+    return {
+      name: account?.name ?? "Account",
+      minor: amountToMinor(destination.amount) ?? 0n,
+    };
+  });
+  const destinationNames = destinationViews.map(
+    (destination) => destination.name,
+  );
+  const shares = destinationViews.map(
+    (destination) =>
+      `${destination.name} receives ${formatPesosFromMinor(destination.minor)}`,
+  );
+  return {
+    description: state.description.trim(),
+    amountLabel: `−${formatPesosFromMinor(minor)}`,
+    accountName: `${fromName} → ${destinationNames.join(" + ")}`,
+    dateLabel: formatSavedDate(state.occurredAt),
+    incoming: false,
+    note: `${fromName} pays ${formatPesosFromMinor(minor)}. ${joinWithAnd(shares)}.`,
+  };
+};
+
 export const buildConfirmationEntry = (
   state: RecordState,
   accounts: readonly Account[],
 ): ConfirmationEntry => {
+  if (state.splitActive && state.direction === "out") {
+    return buildSplitConfirmation(state, accounts);
+  }
   const minor = amountToMinor(state.amount) ?? 0n;
   const incoming = state.direction === "in";
   const accountId = incoming ? state.toAccountId : state.fromAccountId;

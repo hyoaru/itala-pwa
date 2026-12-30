@@ -8,6 +8,8 @@ import { SlideToSave } from "../ui/slide-to-save";
 import {
   accountTileFor,
   formatDateTimeDisplay,
+  splitCaptionFor,
+  splitToggleLabelFor,
   type ConfirmationEntry,
   type RecordAccountTileView,
   type RecordDirection,
@@ -87,6 +89,22 @@ const SplitIcon = () => (
   </svg>
 );
 
+const DESTINATION_ORDINALS = [
+  "First",
+  "Second",
+  "Third",
+  "Fourth",
+  "Fifth",
+  "Sixth",
+  "Seventh",
+  "Eighth",
+  "Ninth",
+  "Tenth",
+] as const;
+
+const destinationOrdinal = (index: number): string =>
+  DESTINATION_ORDINALS[index] ?? `Destination ${index + 1}`;
+
 interface AccountPickProps {
   kicker: string;
   label: string;
@@ -139,6 +157,8 @@ export interface RecordFormViewProps {
   onFromAccountChange: (accountId: string) => void;
   onToAccountChange: (accountId: string) => void;
   onToggleSplit: () => void;
+  onSplitDestinationAccountChange?: (index: number, accountId: string) => void;
+  onSplitDestinationAmountChange?: (index: number, value: string) => void;
   onSlideValueChange: (value: number) => void;
   onSlideComplete: () => boolean | Promise<boolean>;
 }
@@ -157,6 +177,8 @@ export const RecordFormView = ({
   onFromAccountChange,
   onToAccountChange,
   onToggleSplit,
+  onSplitDestinationAccountChange = () => undefined,
+  onSplitDestinationAmountChange = () => undefined,
   onSlideValueChange,
   onSlideComplete,
 }: RecordFormViewProps) => {
@@ -164,6 +186,8 @@ export const RecordFormView = ({
   const toTile = accountTileFor(accounts, state.toAccountId);
   const dateDisplay = formatDateTimeDisplay(state.occurredAt);
   const moneyIn = state.direction === "in";
+  const splitOpen = state.splitActive && !moneyIn;
+  const splitCaption = splitCaptionFor(state, accounts);
 
   return (
     <div className="record-screen">
@@ -304,7 +328,7 @@ export const RecordFormView = ({
                   Switch accounts
                 </button>
               </div>
-              <div className="flow-grid">
+              <div className={cn("flow-grid", splitOpen && "is-split")}>
                 <AccountPick
                   kicker="From pays"
                   label="From pays account"
@@ -312,13 +336,15 @@ export const RecordFormView = ({
                   accounts={accounts}
                   onChange={onFromAccountChange}
                 />
-                <AccountPick
-                  kicker="To receives"
-                  label="To receives account"
-                  tile={toTile}
-                  accounts={accounts}
-                  onChange={onToAccountChange}
-                />
+                {!splitOpen && (
+                  <AccountPick
+                    kicker="To receives"
+                    label="To receives account"
+                    tile={toTile}
+                    accounts={accounts}
+                    onChange={onToAccountChange}
+                  />
+                )}
               </div>
               <div className="quiet-row">
                 <button
@@ -329,9 +355,62 @@ export const RecordFormView = ({
                   onClick={onToggleSplit}
                 >
                   <SplitIcon />
-                  <span>Split across 3 accounts</span>
+                  <span>{splitToggleLabelFor(state)}</span>
                 </button>
               </div>
+              {splitOpen && (
+                <div className="split-panel" aria-label="Split destinations">
+                  <p className="split-caption">{splitCaption}</p>
+                  {state.splitDestinations.map((destination, index) => {
+                    const tile = accountTileFor(
+                      accounts,
+                      destination.accountId,
+                    );
+                    const ordinal = destinationOrdinal(index);
+                    return (
+                      <div className="split-row" key={destination.id}>
+                        <span className="split-control">
+                          {tile.icon && <AccountIcon icon={tile.icon} />}
+                          <select
+                            className="it-field__control"
+                            aria-label={`${ordinal} destination account`}
+                            value={destination.accountId}
+                            onChange={(event) =>
+                              onSplitDestinationAccountChange(
+                                index,
+                                event.currentTarget.value,
+                              )
+                            }
+                          >
+                            {!destination.accountId && (
+                              <option value="">Choose account</option>
+                            )}
+                            {accounts.map((account) => (
+                              <option key={account.id} value={account.id}>
+                                {account.name}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                        <input
+                          className="it-field__control split-amount"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={destination.amount}
+                          aria-label={`${ordinal} destination amount`}
+                          onChange={(event) =>
+                            onSplitDestinationAmountChange(
+                              index,
+                              event.currentTarget.value,
+                            )
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
             <p
               className={cn(

@@ -19,8 +19,11 @@ import {
   formatAmountInput,
   formatBrowseRecordedNote,
   initialRecordState,
+  SWAP_BLOCKED_BY_SPLIT_MESSAGE,
   setRecordDirection,
   swapRecordAccounts,
+  toggleRecordSplit,
+  updateSplitDestination,
   validateRecordForm,
   type ConfirmationEntry,
   type RecordDirection,
@@ -92,7 +95,7 @@ export const RecordContent = () => {
     if (state.splitActive) {
       setStatus({
         tone: "error",
-        message: "Turn off the split before switching accounts.",
+        message: SWAP_BLOCKED_BY_SPLIT_MESSAGE,
       });
       return;
     }
@@ -102,10 +105,8 @@ export const RecordContent = () => {
 
   const handleToggleSplit = () => {
     if (state.direction === "in") return;
-    setState((previous) => ({
-      ...previous,
-      splitActive: !previous.splitActive,
-    }));
+    setState((previous) => toggleRecordSplit(previous, accounts));
+    setSlideValue(0);
     clearError();
   };
 
@@ -194,6 +195,20 @@ export const RecordContent = () => {
         clearError();
       }}
       onToggleSplit={handleToggleSplit}
+      onSplitDestinationAccountChange={(index, accountId) => {
+        setState((previous) =>
+          updateSplitDestination(previous, index, { accountId }),
+        );
+        clearError();
+      }}
+      onSplitDestinationAmountChange={(index, value) => {
+        setState((previous) =>
+          updateSplitDestination(previous, index, {
+            amount: formatAmountInput(value),
+          }),
+        );
+        clearError();
+      }}
       onSlideValueChange={setSlideValue}
       onSlideComplete={handleSlideComplete}
     />
