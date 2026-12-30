@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readEnv } from "./env";
 
@@ -19,6 +21,9 @@ describe("app env config", () => {
       apiBaseUrl: "https://api.example.test",
       mockEnabled: false,
       mockEmpty: false,
+      testAuth: false,
+      testAuthEmail: "",
+      testAuthPassword: "",
     });
   });
 
@@ -34,5 +39,42 @@ describe("app env config", () => {
   it("trims flag strings before matching true", () => {
     expect(readEnv({ VITE_MOCK_ENABLED: " true " }).mockEnabled).toBe(true);
     expect(readEnv({ VITE_MOCK_ENABLED: " TRUE " }).mockEnabled).toBe(false);
+  });
+
+  it("defaults test auth off with empty credentials", () => {
+    const env = readEnv({});
+
+    expect(env.testAuth).toBe(false);
+    expect(env.testAuthEmail).toBe("");
+    expect(env.testAuthPassword).toBe("");
+  });
+
+  it("enables test auth only for the exact true flag and trims credentials", () => {
+    expect(readEnv({ VITE_TEST_AUTH: "false" }).testAuth).toBe(false);
+    expect(readEnv({ VITE_TEST_AUTH: "1" }).testAuth).toBe(false);
+    expect(readEnv({ VITE_TEST_AUTH: "TRUE" }).testAuth).toBe(false);
+    expect(readEnv({ VITE_TEST_AUTH: "true" }).testAuth).toBe(true);
+    expect(readEnv({ VITE_TEST_AUTH: " true " }).testAuth).toBe(true);
+
+    const env = readEnv({
+      VITE_TEST_AUTH: "true",
+      VITE_TEST_AUTH_EMAIL: "  qa@example.test  ",
+      VITE_TEST_AUTH_PASSWORD: "  dummy-pass  ",
+    });
+    expect(env.testAuthEmail).toBe("qa@example.test");
+    expect(env.testAuthPassword).toBe("dummy-pass");
+  });
+
+  it("documents only placeholders for test-auth in .env.example", () => {
+    const example = readFileSync(
+      new URL("../../../.env.example", import.meta.url),
+      "utf8",
+    );
+
+    expect(example).toContain("VITE_TEST_AUTH=false");
+    expect(example).toMatch(/^VITE_TEST_AUTH_EMAIL=\s*$/m);
+    expect(example).toMatch(/^VITE_TEST_AUTH_PASSWORD=\s*$/m);
+    expect(example).toContain("Never enable in production");
+    expect(example).toContain("never commit secrets");
   });
 });

@@ -55,6 +55,7 @@ import {
 import {
   CognitoIdentityProvider,
   DecoratedIdentityProvider,
+  withTestAuth,
 } from "./adapters/identity-provider";
 import {
   MockAccountRepository,
@@ -65,21 +66,28 @@ import {
   MockTransactionRepository,
 } from "./adapters/mock";
 import { appEnv } from "./config/env";
+import { resolveTestAuth } from "./config/test-auth";
 import { sessionEvents } from "./events/session";
 
 // Local seed data, no network. Enable with VITE_MOCK_ENABLED=true.
 const isMockEnabled = appEnv.mockEnabled;
 const isMockEmpty = appEnv.mockEmpty;
 
-// Identity
+// Identity. Mock mode stays untouched. In real mode, test auth wraps the real
+// Cognito provider (using test credentials only for signIn) when configured;
+// missing test credentials fall back to the normal sign-in path.
+const testAuth = resolveTestAuth(appEnv);
 const identityProvider = isMockEnabled
   ? new DecoratedIdentityProvider(new MockIdentityProvider())
   : new DecoratedIdentityProvider(
-      new CognitoIdentityProvider(
-        new CognitoIdentityProviderClient({
-          region: appEnv.awsRegion,
-        }),
-        appEnv.awsUserPoolClientId,
+      withTestAuth(
+        new CognitoIdentityProvider(
+          new CognitoIdentityProviderClient({
+            region: appEnv.awsRegion,
+          }),
+          appEnv.awsUserPoolClientId,
+        ),
+        testAuth,
       ),
     );
 

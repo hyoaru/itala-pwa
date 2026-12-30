@@ -149,6 +149,16 @@ describe("sign in screen markup", () => {
     expect(html).toMatch(/<button[^>]*disabled=""/);
     expect(html).toContain(">Signing in...</button>");
   });
+
+  it("renders prefilled test-auth fields when the route supplies them", () => {
+    const html = renderScreen({
+      email: "qa@example.test",
+      password: "dummy-test-password",
+    });
+
+    expect(html).toContain('value="qa@example.test"');
+    expect(html).toContain('value="dummy-test-password"');
+  });
 });
 
 describe("sign in styles", () => {

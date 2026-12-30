@@ -9,6 +9,8 @@ import {
   validateSignIn,
   writeKeepSignedIn,
 } from "@/infrastructure/components";
+import { appEnv } from "@/infrastructure/config/env";
+import { initialSignInFields } from "@/infrastructure/config/test-auth";
 import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
 import { useIdentityActions } from "@/infrastructure/hooks/identity";
 import {
@@ -38,8 +40,10 @@ function RouteComponent() {
   const { signIn } = useIdentityActions();
   const signInMutation = useMutation(signIn());
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(() => initialSignInFields(appEnv).email);
+  const [password, setPassword] = useState(
+    () => initialSignInFields(appEnv).password,
+  );
   const [keepSignedIn, setKeepSignedIn] = useState(() => readKeepSignedIn());
   const [fieldErrors, setFieldErrors] = useState<SignInFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);

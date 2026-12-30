@@ -1,3 +1,8 @@
+import {
+  TEST_AUTH_MISSING_CREDENTIALS_ERROR,
+  TEST_AUTH_SIGN_IN_FAILED_ERROR,
+} from "@/infrastructure/config/test-auth";
+
 export type AuthNotice = {
   title: string;
   message: string;
@@ -6,6 +11,16 @@ export type AuthNotice = {
 export const SESSION_ENDED_NOTICE: AuthNotice = {
   title: "Your session ended",
   message: "Sign in again to pick up where you left off.",
+};
+
+export const TEST_AUTH_CONFIG_NOTICE: AuthNotice = {
+  title: "Test sign-in needs setup",
+  message: TEST_AUTH_MISSING_CREDENTIALS_ERROR,
+};
+
+export const TEST_AUTH_SIGN_IN_FAILED_NOTICE: AuthNotice = {
+  title: "Test sign-in didn't work",
+  message: TEST_AUTH_SIGN_IN_FAILED_ERROR,
 };
 
 export const UNVERIFIED_EMAIL_NOTICE: AuthNotice = {

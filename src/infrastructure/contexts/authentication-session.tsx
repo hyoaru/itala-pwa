@@ -8,7 +8,19 @@ import {
   browserAppLocation,
   rememberSessionEnded,
 } from "@/infrastructure/auth/session-recovery";
+import { autoSignInWithTestAuth } from "@/infrastructure/auth/test-auth-auto-sign-in";
+import {
+  TEST_AUTH_CONFIG_NOTICE,
+  TEST_AUTH_SIGN_IN_FAILED_NOTICE,
+} from "@/infrastructure/components/auth-copy";
+import { appEnv } from "@/infrastructure/config/env";
+import {
+  resolveTestAuth,
+  TEST_AUTH_MISSING_CREDENTIALS_ERROR,
+} from "@/infrastructure/config/test-auth";
+import { container } from "@/infrastructure/container";
 import { sessionEvents } from "@/infrastructure/events/session";
+import { rememberSignInNotice } from "@/infrastructure/stores/auth-flow";
 import { useQueryClient } from "@tanstack/react-query";
 import { jwtDecode } from "jwt-decode";
 import {
@@ -16,6 +28,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -40,6 +53,7 @@ export function AuthenticationSessionProvider({
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const queryClient = useQueryClient();
+  const autoSignInPromiseRef = useRef<Promise<unknown> | null>(null);
 
   const clearSession = useCallback(() => {
     clearSessionTokens();
@@ -71,19 +85,54 @@ export function AuthenticationSessionProvider({
 
   useEffect(() => {
     const { accessToken, idToken, refreshToken } = readSessionTokens();
+    const testAuth = resolveTestAuth(appEnv);
 
-    if (!accessToken || !idToken || !refreshToken) {
+    if (accessToken && idToken && refreshToken) {
+      void autoSignInWithTestAuth({
+        testAuth,
+        hasSession: true,
+        signIn: (credentials) => container.identity.signIn.execute(credentials),
+        onSession: () => undefined,
+        onError: () => undefined,
+      });
+      try {
+        setUser(createUserFromIdToken(idToken));
+      } catch {
+        clearSession();
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    if (!testAuth.enabled) {
       setIsLoading(false);
       return;
     }
 
-    try {
-      setUser(createUserFromIdToken(idToken));
-    } catch {
-      clearSession();
-    } finally {
-      setIsLoading(false);
+    if (!autoSignInPromiseRef.current) {
+      autoSignInPromiseRef.current = autoSignInWithTestAuth({
+        testAuth,
+        hasSession: false,
+        signIn: (credentials) => container.identity.signIn.execute(credentials),
+        onSession: (session) => {
+          establishSessionTokens(session);
+          setUser(createUserFromIdToken(session.idToken));
+        },
+        onError: (message) => {
+          rememberSignInNotice(
+            message === TEST_AUTH_MISSING_CREDENTIALS_ERROR
+              ? TEST_AUTH_CONFIG_NOTICE
+              : TEST_AUTH_SIGN_IN_FAILED_NOTICE,
+          );
+        },
+      });
     }
+
+    const autoSignInPromise = autoSignInPromiseRef.current;
+    void autoSignInPromise.finally(() => {
+      setIsLoading(false);
+    });
   }, [clearSession]);
 
   useEffect(() => {

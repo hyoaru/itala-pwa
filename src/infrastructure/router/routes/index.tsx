@@ -1,3 +1,5 @@
+import { appEnv } from "@/infrastructure/config/env";
+import { resolveTestAuth } from "@/infrastructure/config/test-auth";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { NotebookPen } from "lucide-react";
 
@@ -5,6 +7,9 @@ export const Route = createFileRoute("/")({
   beforeLoad: ({ context }) => {
     if (context.authenticationSession.isAuthenticated) {
       throw redirect({ to: "/dashboard" });
+    }
+    if (resolveTestAuth(appEnv).enabled) {
+      throw redirect({ to: "/sign-in" });
     }
   },
   component: RouteComponent,

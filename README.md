@@ -77,6 +77,25 @@ All frontend variables are public Vite build-time values prefixed with `VITE_`. 
 | `VITE_API_BASE_URL`            | Backend API base URL, e.g. `http://localhost:8080` locally or the API Gateway invoke URL. **Pending owner value** |
 | `VITE_MOCK_ENABLED`            | Set to `true` for local in-memory mock adapters and seed data. Default/`false` uses real Cognito + HTTP adapters  |
 | `VITE_MOCK_EMPTY`              | Only used when `VITE_MOCK_ENABLED=true`: starts mock adapters empty for first-run UX                              |
+| `VITE_TEST_AUTH`               | Local/testing only. Set to `true` to sign in through real Cognito with the QA test account below. Default `false` |
+| `VITE_TEST_AUTH_EMAIL`         | Local/testing only. Staging QA account email for test-auth. Put the real value in ignored `.env.local` only       |
+| `VITE_TEST_AUTH_PASSWORD`      | Local/testing only. Staging QA account password for test-auth. Put the real value in ignored `.env.local` only    |
+
+### Test-auth for staging QA (local/testing only)
+
+Use test-auth only for local or testing builds that need staging QA without Cognito verification friction. It never creates fake or unsigned tokens: sign-in still goes through real Cognito `USER_PASSWORD_AUTH`, and all HTTP adapters stay real against the staging API.
+
+Enable it locally:
+
+1. Set `VITE_MOCK_ENABLED=false`.
+2. Set real `VITE_AWS_REGION`, `VITE_AWS_USER_POOL_CLIENT_ID`, and `VITE_API_BASE_URL`.
+3. Set `VITE_TEST_AUTH=true`.
+4. Put the staging QA account in the gitignored `.env.local` file:
+   `VITE_TEST_AUTH_EMAIL=<staging-qa-email>` and
+   `VITE_TEST_AUTH_PASSWORD=<staging-qa-password>`.
+5. Restart the dev server or rebuild so Vite picks up the local env.
+
+Never commit `.env.local`, test credentials, tokens, or passwords. Do not enable `VITE_TEST_AUTH` in production builds; leave it `false` or omit it. With the flag on and no existing session, the app auto signs in once per browser tab session via `sessionStorage` so QA lands on the app. Sign out clears the real session and lands on Sign in with the test email and password prefilled for one-click sign-in; a refresh in that same tab stays signed out. Missing credentials show a plain configuration notice and fall back to normal sign-in. With the flag off (default), sign-in behavior is unchanged; mock mode (`VITE_MOCK_ENABLED=true`) is untouched.
 
 ### Real E2E / Staging Configuration Notes
 
