@@ -12,6 +12,7 @@ import {
   AuthenticationSessionProvider,
   useAuthenticationSessionContext,
 } from "./contexts/authentication-session";
+import { useThemeMode } from "./hooks";
 import { router } from "./router";
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
 function InnerApp() {
   const queryClient = useQueryClient();
   const authenticationSession = useAuthenticationSessionContext();
+  useThemeMode();
   if (authenticationSession.isLoading) return <Initializing />;
 
   return (

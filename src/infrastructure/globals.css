@@ -8,6 +8,7 @@
 @import "./styles/record.css";
 @import "./styles/sign-in.css";
 @import "./styles/account.css";
+@import "./styles/settings.css";
 
 @theme {
   --font-sans: "DM Sans Variable", "DM Sans", sans-serif;

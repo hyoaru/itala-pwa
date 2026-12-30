@@ -1,6 +1,8 @@
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { queryOptions } from "@tanstack/react-query";
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { RefreshQueue } from "./auth/refresh-queue";
+import { getSessionEpoch, readAccessToken } from "./auth/session-tokens";
 import {
   DecoratedAccountRepository,
   HttpAccountRepository,
@@ -82,15 +84,18 @@ const apiHttpClient = axios.create({
 });
 
 apiHttpClient.interceptors.request.use((config) => {
-  const accessToken = localStorage.getItem("ACCESS_TOKEN");
+  const accessToken = readAccessToken();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;
 });
 
-let isRefreshing = false;
-let refreshPromise: Promise<void> | null = null;
+const refreshQueue = new RefreshQueue({
+  refresh: (refreshToken) => refreshSession.execute({ refreshToken }),
+  onRefreshed: (session) => sessionEvents.emit("refreshed", session),
+  onExpired: () => sessionEvents.emit("expired"),
+});
 
 apiHttpClient.interceptors.response.use(
   (response) => response,
@@ -103,37 +108,13 @@ apiHttpClient.interceptors.response.use(
     if (originalRequest._retry) throw error;
     originalRequest._retry = true;
 
-    const refreshToken = localStorage.getItem("REFRESH_TOKEN");
-    if (!refreshToken) throw error;
+    const requestEpoch = getSessionEpoch();
+    const refreshed = await refreshQueue.refreshForRequest(requestEpoch);
+    if (!refreshed) throw error;
 
-    if (!isRefreshing) {
-      isRefreshing = true;
-
-      refreshPromise = refreshSession
-        .execute({ refreshToken })
-        .then((session) => {
-          localStorage.setItem("ACCESS_TOKEN", session.accessToken);
-          localStorage.setItem("ID_TOKEN", session.idToken);
-          localStorage.setItem("REFRESH_TOKEN", session.refreshToken);
-          sessionEvents.emit("refreshed", session);
-        })
-        .catch(() => {
-          localStorage.removeItem("ACCESS_TOKEN");
-          localStorage.removeItem("ID_TOKEN");
-          localStorage.removeItem("REFRESH_TOKEN");
-          sessionEvents.emit("expired");
-        })
-        .finally(() => {
-          isRefreshing = false;
-          refreshPromise = null;
-        });
-    }
-
-    await refreshPromise;
-    const accessToken = localStorage.getItem("ACCESS_TOKEN");
-    if (accessToken) {
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-    }
+    const accessToken = readAccessToken();
+    if (!accessToken) throw error;
+    originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
     return apiHttpClient(originalRequest);
   },

@@ -1,4 +1,9 @@
 import { AuthenticatedSession, User } from "@/domain/entities";
+import {
+  clearSessionTokens,
+  establishSessionTokens,
+  readSessionTokens,
+} from "@/infrastructure/auth/session-tokens";
 import { sessionEvents } from "@/infrastructure/events/session";
 import { useQueryClient } from "@tanstack/react-query";
 import { jwtDecode } from "jwt-decode";
@@ -33,11 +38,9 @@ export function AuthenticationSessionProvider({
   const queryClient = useQueryClient();
 
   const clearSession = useCallback(() => {
-    localStorage.removeItem("ACCESS_TOKEN");
-    localStorage.removeItem("ID_TOKEN");
-    localStorage.removeItem("REFRESH_TOKEN");
-
+    clearSessionTokens();
     setUser(null);
+    void queryClient.cancelQueries();
     queryClient.clear();
   }, [queryClient]);
 
@@ -58,17 +61,12 @@ export function AuthenticationSessionProvider({
   };
 
   const setSession = (newSession: AuthenticatedSession) => {
-    localStorage.setItem("ACCESS_TOKEN", newSession.accessToken);
-    localStorage.setItem("ID_TOKEN", newSession.idToken);
-    localStorage.setItem("REFRESH_TOKEN", newSession.refreshToken);
-
+    establishSessionTokens(newSession);
     setUser(createUserFromIdToken(newSession.idToken));
   };
 
   useEffect(() => {
-    const accessToken = localStorage.getItem("ACCESS_TOKEN");
-    const idToken = localStorage.getItem("ID_TOKEN");
-    const refreshToken = localStorage.getItem("REFRESH_TOKEN");
+    const { accessToken, idToken, refreshToken } = readSessionTokens();
 
     if (!accessToken || !idToken || !refreshToken) {
       setIsLoading(false);
@@ -85,9 +83,11 @@ export function AuthenticationSessionProvider({
   }, [clearSession]);
 
   useEffect(() => {
-    const off1 = sessionEvents.on("refreshed", (session) =>
-      setSession(session!),
-    );
+    const off1 = sessionEvents.on("refreshed", (session) => {
+      if (session) {
+        setUser(createUserFromIdToken(session.idToken));
+      }
+    });
     const off2 = sessionEvents.on("expired", () => clearSession());
     return () => {
       off1();

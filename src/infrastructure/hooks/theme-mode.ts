@@ -1,55 +1,87 @@
+import type { User } from "@/domain/entities";
 import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
-import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-const THEME_MODES = [
-  { id: "default", label: "Default" },
-  { id: "jiya", label: "Jiya" },
-] as const;
+export const THEME_MODE_IDS = ["default", "jiya"] as const;
+export type ThemeMode = (typeof THEME_MODE_IDS)[number];
+export const DEFAULT_THEME_MODE: ThemeMode = "default";
 
-const ALLOWED_EMAILS = ["Z2hlYWNhc3NhbmRyYXRhbkBnbWFpbC5jb20="] as const;
+const THEME_MODE_STORAGE_PREFIX = "itala:theme-mode:";
 
-const MODE_KEY = "theme-mode";
+type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
 
-type ModeId = (typeof THEME_MODES)[number]["id"];
+export const personKeyFor = (user: User | null): string | null => {
+  if (!user) return null;
+  const email = user.email.trim().toLowerCase();
+  return email || user.id || null;
+};
 
-function readStorage(key: string, fallback: ModeId): ModeId {
-  const raw = localStorage.getItem(key);
-  return (raw ?? fallback) as ModeId;
-}
+export const themeModeStorageKey = (personKey: string): string =>
+  `${THEME_MODE_STORAGE_PREFIX}${personKey}`;
 
-function writeStorage(key: string, value: string) {
+const isThemeMode = (value: string | null): value is ThemeMode =>
+  value === "default" || value === "jiya";
+
+export const readThemeMode = (
+  personKey: string,
+  storage: PreferenceStorage = localStorage,
+): ThemeMode => {
   try {
-    localStorage.setItem(key, value);
+    const stored = storage.getItem(themeModeStorageKey(personKey));
+    return isThemeMode(stored) ? stored : DEFAULT_THEME_MODE;
+  } catch {
+    return DEFAULT_THEME_MODE;
+  }
+};
+
+export const writeThemeMode = (
+  personKey: string,
+  mode: ThemeMode,
+  storage: PreferenceStorage = localStorage,
+): void => {
+  try {
+    storage.setItem(themeModeStorageKey(personKey), mode);
   } catch {}
-}
+};
+
+export const applyThemeMode = (
+  mode: ThemeMode | null,
+  root: HTMLElement = document.documentElement,
+): void => {
+  if (mode === null) {
+    delete root.dataset.mode;
+    return;
+  }
+  root.dataset.mode = mode;
+};
 
 export function useThemeMode() {
   const { user } = useAuthenticationSessionContext();
-  const { theme, setTheme } = useTheme();
-
-  const [currentMode, setCurrentMode] = useState<ModeId>(() =>
-    readStorage(MODE_KEY, "default"),
+  const personKey = personKeyFor(user);
+  const [mode, setModeState] = useState<ThemeMode>(() =>
+    personKey ? readThemeMode(personKey) : DEFAULT_THEME_MODE,
   );
 
   useEffect(() => {
-    document.documentElement.dataset.mode = currentMode;
-    writeStorage(MODE_KEY, currentMode);
-  }, [currentMode]);
+    if (!personKey) {
+      setModeState(DEFAULT_THEME_MODE);
+      applyThemeMode(null);
+      return;
+    }
+    const stored = readThemeMode(personKey);
+    setModeState(stored);
+    applyThemeMode(stored);
+  }, [personKey]);
 
-  const isAllowedUser = useMemo(
-    () =>
-      user?.email != null &&
-      ALLOWED_EMAILS.some((hash) => user.email === atob(hash)),
-    [user?.email],
+  const setMode = useCallback(
+    (nextMode: ThemeMode) => {
+      if (!personKey) return;
+      setModeState(nextMode);
+      writeThemeMode(personKey, nextMode);
+      applyThemeMode(nextMode);
+    },
+    [personKey],
   );
 
-  return {
-    modes: THEME_MODES,
-    isAllowedUser,
-    currentMode,
-    onModeChange: (modeId: string) => setCurrentMode(modeId as ModeId),
-    onLightDarkChange: setTheme,
-    isLightDarkActive: (pref: string) => theme === pref,
-  };
+  return { mode, setMode };
 }

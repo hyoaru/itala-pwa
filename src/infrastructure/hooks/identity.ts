@@ -1,6 +1,7 @@
 import type {
   ResetPasswordRequest,
   ResetPasswordResponse,
+  SignOutRequest,
   SendAccountVerificationRequest,
   SendAccountVerificationResponse,
   SendPasswordResetRequest,
@@ -23,21 +24,9 @@ export const useIdentityActions = () => {
     signIn: () =>
       mutationOptions({
         mutationKey: [baseKey],
-        mutationFn: async (
-          request: SignInRequest,
-        ): Promise<SignInResponse> => {
+        mutationFn: async (request: SignInRequest): Promise<SignInResponse> => {
           const authenticatedSession =
             await container.identity.signIn.execute(request);
-
-          localStorage.setItem("ID_TOKEN", authenticatedSession.idToken);
-          localStorage.setItem(
-            "ACCESS_TOKEN",
-            authenticatedSession.accessToken,
-          );
-          localStorage.setItem(
-            "REFRESH_TOKEN",
-            authenticatedSession.refreshToken,
-          );
 
           return authenticatedSession;
         },
@@ -48,19 +37,14 @@ export const useIdentityActions = () => {
     signOut: () =>
       mutationOptions({
         mutationKey: [baseKey],
-        mutationFn: async (): Promise<void> => {
-          const refreshToken = localStorage.getItem("REFRESH_TOKEN");
-          if (refreshToken) {
-            await container.identity.signOut.execute({ refreshToken });
-          }
+        mutationFn: async (request: SignOutRequest): Promise<void> => {
+          await container.identity.signOut.execute(request);
         },
       }),
     signUp: () =>
       mutationOptions({
         mutationKey: [baseKey],
-        mutationFn: (
-          request: SignUpRequest,
-        ): Promise<SignUpResponse> => {
+        mutationFn: (request: SignUpRequest): Promise<SignUpResponse> => {
           return container.identity.signUp.execute(request);
         },
       }),

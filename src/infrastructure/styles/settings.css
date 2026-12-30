@@ -1,0 +1,103 @@
+/* Settings layout from design guide 16. Component classes live in components.css. */
+.settings-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.settings-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.settings-scroll::-webkit-scrollbar {
+  display: none;
+}
+.settings-pad {
+  padding: 11px var(--space-5-5) var(--screen-bottom);
+}
+.settings-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: 17px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.settings-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-control);
+  color: var(--on-ink);
+  background: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+}
+.settings-profile > div {
+  min-width: 0;
+}
+.settings-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.settings-email {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 11px;
+}
+.settings-panel {
+  margin-top: 17px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.settings-row__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.settings-row__copy {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.settings-mode {
+  margin: 12px 0 0;
+}
+.settings-mode .selected,
+.settings-mode button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.signout-button {
+  margin-top: 21px;
+  min-height: var(--tap-min);
+}
+.settings-screen .it-btn:focus-visible,
+.settings-screen .icon-button:focus-visible,
+.settings-mode button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-screen .it-btn,
+  .settings-mode button {
+    transition: none;
+  }
+}

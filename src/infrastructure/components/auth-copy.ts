@@ -165,3 +165,20 @@ export const NEW_PASSWORD_COPY = {
       "We couldn't reset your password right now. Try again in a moment.",
   },
 } as const;
+
+export const SETTINGS_COPY = {
+  eyebrow: "Your space",
+  title: "Settings",
+  backLabel: "Back to home",
+  profileLabel: "Profile",
+  personalModeLabel: "Personal mode",
+  modeTitle: "Jiya mode",
+  modeCopy: "Pink accent and Baloo 2 titles for your space.",
+  modeGroupLabel: "Jiya mode",
+  modes: {
+    default: "Default",
+    jiya: "Jiya",
+  },
+  signOut: "Sign out",
+  signingOut: "Signing out...",
+} as const;

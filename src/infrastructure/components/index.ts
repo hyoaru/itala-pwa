@@ -8,6 +8,7 @@ export * from "./record";
 export * from "./sign-in";
 export * from "./sign-up";
 export * from "./verify-email";
+export * from "./settings";
 export * from "./reset-password";
 export * from "./new-password";
 export * from "./accounts";

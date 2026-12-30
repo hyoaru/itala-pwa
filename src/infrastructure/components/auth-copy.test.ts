@@ -6,6 +6,7 @@ import {
   PASSWORD_RESET_START_AGAIN_NOTICE,
   RESET_PASSWORD_COPY,
   SESSION_ENDED_NOTICE,
+  SETTINGS_COPY,
   UNVERIFIED_EMAIL_NOTICE,
   VERIFIED_SIGN_IN_NOTICE,
   VERIFY_EMAIL_COPY,
@@ -68,6 +69,18 @@ describe("shared auth copy", () => {
     expect(NEW_PASSWORD_COPY.resendPrompt).toBe("Didn’t get it?");
     expect(NEW_PASSWORD_COPY.resendAction).toBe("Send a new code");
     expect(NEW_PASSWORD_COPY.backToSignIn).toBe("Back to sign in");
+  });
+
+  it("pins guide 16 Settings wording", () => {
+    expect(SETTINGS_COPY.eyebrow).toBe("Your space");
+    expect(SETTINGS_COPY.title).toBe("Settings");
+    expect(SETTINGS_COPY.backLabel).toBe("Back to home");
+    expect(SETTINGS_COPY.modeTitle).toBe("Jiya mode");
+    expect(SETTINGS_COPY.modeCopy).toBe(
+      "Pink accent and Baloo 2 titles for your space.",
+    );
+    expect(SETTINGS_COPY.modes).toEqual({ default: "Default", jiya: "Jiya" });
+    expect(SETTINGS_COPY.signOut).toBe("Sign out");
   });
 
   it("keeps auth notice copy in the same shared module", () => {
