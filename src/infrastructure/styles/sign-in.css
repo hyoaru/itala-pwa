@@ -1,0 +1,173 @@
+/* Sign in layout from design guide 03. Component classes live in components.css. */
+.sign-in-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.sign-in-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sign-in-scroll::-webkit-scrollbar {
+  display: none;
+}
+.login-pad {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 100%;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 13px 25px 20px;
+}
+.brand-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 27px;
+}
+.wordmark {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.login-hero {
+  margin: 17px 0 21px;
+  margin-top: auto;
+}
+.greeting {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.login-hero .login-title {
+  margin: 0;
+}
+.login-intro {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.48;
+}
+.login-form {
+  margin-top: 23px;
+}
+.login-form .it-field + .it-field {
+  margin-top: 15px;
+}
+.login-form .it-field__control[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.it-field__error {
+  margin: 6px 2px 0;
+  color: var(--danger-ink);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.login-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.remember {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.text-action {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-small);
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--line-note);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.text-action:focus-visible,
+.remember input:focus-visible,
+.sign-in-screen .it-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.login-status {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.login-status.is-error {
+  padding: 11px 13px;
+  border-radius: var(--r-control);
+  color: var(--danger-ink);
+  background: var(--danger-soft);
+}
+.login-foot {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.login-foot .text-action {
+  margin-left: 4px;
+}
+.notice-block {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.notice-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.notice-copy {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.notice-block + .login-form {
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-action,
+  .remember input,
+  .sign-in-screen .it-btn {
+    transition: none;
+  }
+}

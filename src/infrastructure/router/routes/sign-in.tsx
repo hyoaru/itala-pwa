@@ -1,31 +1,17 @@
 import {
-  IdentityProviderError,
-  IdentityProviderInvalidCredentialsError,
-  IdentityProviderPasswordResetRequiredError,
-  IdentityProviderUserNotVerifiedError,
-} from "@/application/ports/identity-provider";
-import { useIdentityActions } from "@/infrastructure/hooks/identity";
+  readKeepSignedIn,
+  SignInScreen,
+  type SignInFieldErrors,
+  type SignInNotice,
+  submitSignIn,
+  validateSignIn,
+  writeKeepSignedIn,
+} from "@/infrastructure/components";
 import { useAuthenticationSessionContext } from "@/infrastructure/contexts/authentication-session";
-import { getFieldError } from "@/infrastructure/forms";
-import {
-  Button,
-  FieldError,
-  Form,
-  Input,
-  Label,
-  TextField,
-  toast,
-} from "@heroui/react";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+import { useIdentityActions } from "@/infrastructure/hooks/identity";
 import { useMutation } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router";
-import { ArrowLeft, NotebookPen } from "lucide-react";
-import { z } from "zod";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 
 export const Route = createFileRoute("/sign-in")({
   beforeLoad: ({ context }) => {
@@ -36,19 +22,6 @@ export const Route = createFileRoute("/sign-in")({
   component: RouteComponent,
 });
 
-const { fieldContext, formContext } = createFormHookContexts();
-
-const { useAppForm } = createFormHook({
-  fieldComponents: {
-    TextField,
-  },
-  formComponents: {
-    Button,
-  },
-  fieldContext,
-  formContext,
-});
-
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteComponent() {
   const { setSession } = useAuthenticationSessionContext();
@@ -56,145 +29,92 @@ function RouteComponent() {
   const { signIn } = useIdentityActions();
   const signInMutation = useMutation(signIn());
 
-  const form = useAppForm({
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-    validators: {
-      onChange: z.object({
-        email: z.email(),
-        password: z.string(),
-      }),
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        const session = await signInMutation.mutateAsync({
-          email: value.email,
-          password: value.password,
-        });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [keepSignedIn, setKeepSignedIn] = useState(() => readKeepSignedIn());
+  const [fieldErrors, setFieldErrors] = useState<SignInFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  // Ticket 16 seam: supply a SignInNotice from session-ended or unverified-email state.
+  const notice: SignInNotice | null = null;
 
-        setSession(session);
-        form.reset();
+  const clearFieldError = (field: keyof SignInFieldErrors) => {
+    setFieldErrors((current) => {
+      if (!(field in current)) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
 
-        toast("Glad to have you back", { variant: "success" });
-        navigate({ to: "/dashboard" });
-      } catch (error) {
-        if (error instanceof IdentityProviderInvalidCredentialsError) {
-          toast("Incorrect email or password", { variant: "danger" });
-        } else if (error instanceof IdentityProviderUserNotVerifiedError) {
-          sessionStorage.setItem("VERIFICATION_EMAIL", value.email);
-          toast("Please verify your email before signing in", {
-            variant: "danger",
-          });
-          navigate({ to: "/verify" });
-        } else if (
-          error instanceof IdentityProviderPasswordResetRequiredError
-        ) {
-          toast("A password reset is required for this account", {
-            variant: "danger",
-          });
-        } else if (error instanceof IdentityProviderError) {
-          toast(`An unexpected error has occured: ${error.message}`, {
-            variant: "danger",
-          });
-        } else {
-          toast("An unexpected error has occured", {
-            variant: "danger",
-          });
-        }
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    setFormError(null);
+    clearFieldError("email");
+  };
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    setFormError(null);
+    clearFieldError("password");
+  };
+
+  const handleBlur = (field: keyof SignInFieldErrors) => {
+    const result = validateSignIn({ email, password });
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (!result.valid && result.errors[field]) {
+        next[field] = result.errors[field];
+      } else {
+        delete next[field];
       }
-    },
-  });
+      return next;
+    });
+  };
+
+  const handleSubmit = async () => {
+    setFormError(null);
+    const result = await submitSignIn(
+      { email, password, keepSignedIn },
+      {
+        signIn: (request) => signInMutation.mutateAsync(request),
+        setSession,
+        navigate: (to) => navigate({ to }),
+        writeKeepSignedIn,
+        rememberVerificationEmail: (value) =>
+          sessionStorage.setItem("VERIFICATION_EMAIL", value),
+      },
+    );
+
+    if (result.status === "invalid") {
+      setFieldErrors(result.errors);
+      return;
+    }
+    if (result.status === "error") {
+      setFormError(result.message);
+      return;
+    }
+    if (result.status === "signed-in") {
+      setFieldErrors({});
+      setEmail("");
+      setPassword("");
+    }
+  };
 
   return (
-    <>
-      <div className="h-full w-full space-y-8">
-        <div className="relative flex w-full items-center justify-center text-3xl">
-          <div className="absolute flex w-full justify-start">
-            <Link to="/" className="it-btn it-btn--quiet w-11 shrink-0 px-0">
-              <ArrowLeft className="" />
-            </Link>
-          </div>
-          <span className="inline-flex items-center gap-1">
-            <NotebookPen className="bg-accent text-on-accent rounded-small h-[1em] w-[1em] p-0.5" />
-            <span className="font-heading font-semibold">ITALA</span>
-          </span>
-        </div>
-        <div className="flex flex-col items-center">
-          <p className="page-title">Welcome back</p>
-          <p className="text-muted text-sm">
-            Sign in to pick up where you left off.
-          </p>
-        </div>
-        <Form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit(e);
-          }}
-        >
-          <form.AppField name="email">
-            {(field) => {
-              const { isInvalid, errorMessage } = getFieldError(field);
-              return (
-                <field.TextField isInvalid={isInvalid}>
-                  <Label>Email address</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    variant="secondary"
-                    placeholder="John.doe@email.com"
-                  />
-                  <FieldError>{errorMessage}</FieldError>
-                </field.TextField>
-              );
-            }}
-          </form.AppField>
-
-          <form.AppField name="password">
-            {(field) => {
-              const { isInvalid, errorMessage } = getFieldError(field);
-              return (
-                <field.TextField isInvalid={isInvalid}>
-                  <Label>Password</Label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    type="password"
-                    variant="secondary"
-                    placeholder="Enter your password"
-                  />
-                  <FieldError>{errorMessage}</FieldError>
-                </field.TextField>
-              );
-            }}
-          </form.AppField>
-
-          <p className="text-muted pt-4 text-center text-sm">
-            Trouble signing in?{" "}
-            <Link className="font-medium underline" to="/forgot-password">
-              Reset password
-            </Link>
-          </p>
-
-          <form.AppForm>
-            <form.Button
-              type="submit"
-              className="w-full"
-              isDisabled={signInMutation.isPending}
-            >
-              Continue to Workspace
-            </form.Button>
-          </form.AppForm>
-        </Form>
-      </div>
-    </>
+    <SignInScreen
+      email={email}
+      password={password}
+      keepSignedIn={keepSignedIn}
+      pending={signInMutation.isPending}
+      fieldErrors={fieldErrors}
+      formError={formError}
+      notice={notice}
+      onEmailChange={handleEmailChange}
+      onPasswordChange={handlePasswordChange}
+      onEmailBlur={() => handleBlur("email")}
+      onPasswordBlur={() => handleBlur("password")}
+      onKeepSignedInChange={setKeepSignedIn}
+      onSubmit={handleSubmit}
+    />
   );
 }
