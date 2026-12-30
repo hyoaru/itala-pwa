@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -6,6 +8,7 @@ import {
   mockTransactions,
 } from "@/infrastructure/adapters/mock/seed";
 import { HomeLayout } from "./home-layout";
+import { HomeShell } from "./home-shell";
 import { buildHomeView } from "./home-view-model";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -35,6 +38,27 @@ const renderHome = (view: ReturnType<typeof buildHomeView>) =>
   renderToStaticMarkup(
     <HomeLayout greeting="Good morning" name="Jiya" view={view} />,
   );
+
+const renderHomeShell = (view: ReturnType<typeof buildHomeView>) =>
+  renderToStaticMarkup(
+    <HomeShell>
+      <HomeLayout greeting="Good morning" name="Jiya" view={view} />
+    </HomeShell>,
+  );
+
+const expectSettingsGear = (html: string) => {
+  expect(html).toContain('class="brand-row brand-row--home"');
+  expect(html).toContain(">Itala</span>");
+  expect(html).toContain('class="home-actions"');
+  expect(html).toContain('class="month-note">November 2026</span>');
+  expect(html).toContain(
+    '<a href="/settings" class="icon-button home-settings" aria-label="Settings">',
+  );
+  expect(html).toContain('viewBox="0 0 24 24"');
+  expect(html).toContain('stroke-width="1.7"');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).toContain('<circle cx="12" cy="12" r="3"></circle>');
+};
 
 describe("home layout first-run", () => {
   const firstRun = buildHomeView([], [], new Date("2026-11-20T00:00:00Z"));
@@ -68,6 +92,12 @@ describe("home layout first-run", () => {
     );
   });
 
+  it("shows the same Settings gear entry in first-run and loading-compatible header", () => {
+    const html = renderHome(firstRun);
+
+    expectSettingsGear(html);
+  });
+
   it("never shows dummy balances, figures, rows or See all in first run", () => {
     const html = renderHome(firstRun);
 
@@ -99,6 +129,21 @@ describe("home layout normal", () => {
     expect(html).not.toContain("+ New account");
   });
 
+  it("adds the Settings gear beside the month note while keeping hero, activity and Dock", () => {
+    const view = buildHomeView(mockAccounts(), mockTransactions());
+    const html = renderHomeShell(view);
+
+    expectSettingsGear(html);
+    expect(html).toContain("it-card it-card--hero home-hero");
+    expect(html).toContain(">Weekly groceries</span>");
+    expect(html).toContain('class="home-section-link"');
+    expect(html).toContain('class="it-dock screen-nav"');
+    expect((html.match(/it-dock__item/g) ?? []).length).toBe(3);
+    expect(html).toContain(">Home</a>");
+    expect(html).toContain(">Browse</a>");
+    expect(html).toContain(">Record</a>");
+  });
+
   it("shows the normal balance hero with the quiet activity block after the first account", () => {
     const [cash] = mockAccounts();
     const view = buildHomeView([cash], []);
@@ -113,6 +158,35 @@ describe("home layout normal", () => {
     expect(html).toContain(">No activity yet</p>");
     expect(html).toContain(
       "Once you record money in or out, it will show up here.",
+    );
+  });
+});
+
+describe("home settings entry styles", () => {
+  it("matches guide 08's 40px brand row with 15px margin, 40px gear and 44px hit area", () => {
+    const css = readFileSync(
+      new URL("../../styles/home.css", import.meta.url),
+      "utf8",
+    );
+    const normalized = css.replace(/\s+/g, " ");
+
+    expect(normalized).toContain(
+      ".brand-row.brand-row--home { min-height: 40px; margin-bottom: 15px; }",
+    );
+    expect(normalized).toContain(
+      ".home-actions { display: flex; align-items: center; gap: 12px; }",
+    );
+    expect(normalized).toContain(
+      ".icon-button.home-settings { position: relative; width: 40px; height: 40px; flex: none; }",
+    );
+    expect(normalized).toContain(
+      '.icon-button.home-settings::after { position: absolute; inset: -2px; content: ""; }',
+    );
+    expect(normalized).toContain(
+      ".icon-button.home-settings svg { width: 17px; height: 17px; }",
+    );
+    expect(normalized).toContain(
+      ".icon-button.home-settings:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }",
     );
   });
 });

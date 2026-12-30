@@ -27,11 +27,15 @@ describe("settings route", () => {
     );
   });
 
-  it("keeps Home free of Settings chrome until the entry point is drawn", () => {
+  it("adds the Home Settings gear entry to the guarded /settings route", () => {
     const homeHeader = read("../components/home/home-header.tsx");
     const homeScreen = read("../components/home/home-screen.tsx");
 
-    expect(homeHeader).not.toContain("/settings");
+    expect(homeHeader).toContain('to="/settings"');
+    expect(homeHeader).toContain('className="icon-button home-settings"');
+    expect(homeHeader).toContain('aria-label="Settings"');
+    expect(homeHeader).toContain("brand-row brand-row--home");
+    expect(homeHeader).toContain("home-actions");
     expect(homeScreen).not.toContain("/settings");
   });
 
