@@ -4,7 +4,7 @@ import {
   mockAccounts,
   mockTransactions,
 } from "@/infrastructure/adapters/mock/seed";
-import { buildBrowseView } from "./browse-view-model";
+import { buildBrowseView, visibleReversedPairs } from "./browse-view-model";
 
 const pickRows = (
   rows: ReturnType<typeof buildBrowseView>["rowsByFilter"]["all"],
@@ -105,6 +105,19 @@ describe("browse view model", () => {
       for (const row of view.rowsByFilter[filter]) {
         expect(reversedIds.has(row.id)).toBe(false);
       }
+    }
+  });
+
+  it("keeps reversed rows empty when there is no activity to pair", () => {
+    const empty = buildBrowseView(
+      [],
+      [],
+      visibleReversedPairs([], mockReversedActivityPairs()),
+    );
+
+    expect(empty.monthLabel).toBeTruthy();
+    for (const rows of Object.values(empty.rowsByFilter)) {
+      expect(rows).toEqual([]);
     }
   });
 });

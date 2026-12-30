@@ -23,6 +23,21 @@ const withAccounts = () => {
 };
 
 describe("mock adapters", () => {
+  it("starts empty for first run and shows the first saved account", async () => {
+    const accounts = new MockAccountRepository([]);
+    const transactions = new MockTransactionRepository(
+      async (id) => accounts.getAccountType(id),
+      [],
+    );
+
+    expect((await accounts.find()).items).toEqual([]);
+    expect((await transactions.find()).items).toEqual([]);
+
+    const id = await accounts.create({ name: "Cash", type: "asset" });
+    expect((await accounts.find()).items.map((item) => item.id)).toEqual([id]);
+    expect((await transactions.find()).items).toEqual([]);
+  });
+
   it("seeds the reconciled sample data", async () => {
     const accounts = new MockAccountRepository();
     const page = await accounts.find();

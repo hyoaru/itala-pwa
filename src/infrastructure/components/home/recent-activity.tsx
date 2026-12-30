@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AccountIcon } from "../ui/account-icon";
+import { EmptyActivityBlock } from "../ui/empty-activity-block";
 import type { HomeActivityRow } from "./home-view-model";
 
 interface RecentActivityProps {
@@ -12,17 +13,14 @@ export const RecentActivity = ({ rows }: RecentActivityProps) => (
       <h2 id="home-recent-activity" className="section-title">
         Recent activity
       </h2>
-      <Link to="/transactions" className="home-section-link">
-        See all
-      </Link>
+      {rows.length > 0 && (
+        <Link to="/transactions" className="home-section-link">
+          See all
+        </Link>
+      )}
     </div>
     {rows.length === 0 ? (
-      <div className="home-empty-block">
-        <p className="title">No activity yet</p>
-        <p className="home-empty-copy">
-          Your transactions will appear here once you record money in or out.
-        </p>
-      </div>
+      <EmptyActivityBlock />
     ) : (
       <ul className="home-transaction-list" aria-label="Recent activity">
         {rows.map((row) => (

@@ -21,10 +21,13 @@ import {
   type AccountsViewState,
   type BrowseTab,
 } from "./browse-accounts-view-model";
-import { BrowseActivityList } from "./browse-activity-list";
-import { BrowseFilterRow } from "./browse-filter-row";
+import { BrowseActivityView } from "./browse-activity-view";
 import { BrowseHeader } from "./browse-header";
-import { buildBrowseView, type BrowseFilter } from "./browse-view-model";
+import {
+  buildBrowseView,
+  visibleReversedPairs,
+  type BrowseFilter,
+} from "./browse-view-model";
 
 interface BrowseContentProps {
   recordedMessage?: string;
@@ -42,7 +45,7 @@ export const BrowseContent = ({
   );
   const { findAccountsInfinite } = useAccountActions();
   const { findTransactionsInfinite } = useTransactionActions();
-  const reversedPairs = useBrowseReversedActivity();
+  const reversedFixture = useBrowseReversedActivity();
   const accountActivity = useBrowseAccountActivity(
     accountState.selectedAccountId,
   );
@@ -55,6 +58,7 @@ export const BrowseContent = ({
 
   const accounts = accountsData.pages.flatMap((page) => page.items);
   const transactions = transactionsData.pages.flatMap((page) => page.items);
+  const reversedPairs = visibleReversedPairs(transactions, reversedFixture);
   const view = buildBrowseView(accounts, transactions, reversedPairs);
   const selectedActivityCopy = buildAccountActivityCopy(
     accountActivity.entries,
@@ -71,11 +75,6 @@ export const BrowseContent = ({
     accountState.filter,
   );
   const rows = view.rowsByFilter[filter];
-  const monthTitle = view.monthLabel.split(" ")[0];
-  const listLabel =
-    filter === "reversed"
-      ? "Reversed transactions"
-      : `${monthTitle} transactions`;
 
   const handleViewChange = (next: BrowseTab) => {
     if (next === tab) return;
@@ -108,29 +107,13 @@ export const BrowseContent = ({
         </p>
       )}
       {tab === "activity" ? (
-        <>
-          <BrowseFilterRow filter={filter} onChange={setFilter} />
-          <p className="cap browse-date-group">
-            {view.monthName} · {filter === "reversed" ? "REVERSED" : "RECENT"}
-          </p>
-          {rows.length === 0 ? (
-            <div className="browse-empty-block">
-              <p className="browse-empty-title">
-                {filter === "all"
-                  ? "No activity yet"
-                  : "No activity in this view"}
-              </p>
-              {filter === "all" && (
-                <p className="browse-empty-copy">
-                  Your transactions will appear here once you record money in or
-                  out.
-                </p>
-              )}
-            </div>
-          ) : (
-            <BrowseActivityList rows={rows} ariaLabel={listLabel} />
-          )}
-        </>
+        <BrowseActivityView
+          monthLabel={view.monthLabel}
+          monthName={view.monthName}
+          filter={filter}
+          rows={rows}
+          onFilterChange={setFilter}
+        />
       ) : (
         <>
           <div className="browse-accounts-new">

@@ -121,21 +121,6 @@
 }
 .browse-empty-block {
   margin-top: 11px;
-  padding: var(--space-3-5) var(--space-4);
-  border-radius: var(--r-card);
-  background: var(--surface);
-}
-.browse-empty-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.browse-empty-copy {
-  margin: var(--space-1) 0 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
 }
 .browse-account-list {
   margin: 0;

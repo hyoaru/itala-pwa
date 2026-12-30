@@ -67,12 +67,14 @@ itala-pwa/
 
 ## Environment Variables
 
-| Variable                       | Description                        |
-| ------------------------------ | ---------------------------------- |
-| `VITE_VERSION`                 | Client version displayed in footer |
-| `VITE_AWS_REGION`              | AWS region for Cognito             |
-| `VITE_AWS_USER_POOL_CLIENT_ID` | Cognito User Pool client ID        |
-| `VITE_API_BASE_URL`            | Backend API base URL               |
+| Variable                       | Description                                    |
+| ------------------------------ | ---------------------------------------------- |
+| `VITE_VERSION`                 | Client version displayed in footer             |
+| `VITE_AWS_REGION`              | AWS region for Cognito                         |
+| `VITE_AWS_USER_POOL_CLIENT_ID` | Cognito User Pool client ID                    |
+| `VITE_API_BASE_URL`            | Backend API base URL                           |
+| `VITE_MOCK_ENABLED`            | Use in-memory mock adapters (true)             |
+| `VITE_MOCK_EMPTY`              | Start mock adapters empty for first run (true) |
 
 ## Tech Stack
 

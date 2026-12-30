@@ -86,6 +86,14 @@ const resolveDisplayAccount = (
   return { name, icon: accountIconKeyFor(name, type) };
 };
 
+// Reversed history is a local fixture until backend ticket 09; an empty
+// activity read stays empty instead of surfacing fixture rows.
+export const visibleReversedPairs = (
+  transactions: readonly Transaction[],
+  reversedPairs: readonly ReversedActivityPairFixture[],
+): readonly ReversedActivityPairFixture[] =>
+  transactions.length === 0 ? [] : reversedPairs;
+
 export const buildBrowseView = (
   accounts: readonly Account[],
   transactions: readonly Transaction[],

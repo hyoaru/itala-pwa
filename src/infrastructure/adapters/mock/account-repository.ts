@@ -23,8 +23,8 @@ export class MockAccountRepository implements AccountRepository {
   private deletedIds: Set<string>;
   private nextId: number;
 
-  public constructor() {
-    this.accounts = mockAccounts();
+  public constructor(accounts: Account[] = mockAccounts()) {
+    this.accounts = accounts;
     this.types = new Map([
       ["mock-cash", "asset"],
       ["mock-groceries", "expense"],

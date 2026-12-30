@@ -6,6 +6,7 @@ export * from "./loading-tile";
 export * from "./carousel";
 export * from "./confirmation";
 export * from "./dock";
+export * from "./empty-activity-block";
 export * from "./slide-to-save";
 export * from "./slide-to-save-model";
 export * from "./field";

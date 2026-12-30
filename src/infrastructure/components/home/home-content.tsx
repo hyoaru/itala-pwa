@@ -5,10 +5,8 @@ import {
   useTransactionActions,
 } from "@/infrastructure/hooks";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { HomeHeader } from "./home-header";
-import { HomeHero } from "./home-hero";
+import { HomeLayout } from "./home-layout";
 import { buildHomeView } from "./home-view-model";
-import { RecentActivity } from "./recent-activity";
 
 export const HomeContent = () => {
   const { user } = useAuthenticationSessionContext();
@@ -27,14 +25,10 @@ export const HomeContent = () => {
   const view = buildHomeView(accounts, transactions);
 
   return (
-    <>
-      <HomeHeader
-        greeting={greeting}
-        name={user?.firstName ?? "Jiya"}
-        monthLabel={view.monthLabel}
-      />
-      {view.hero && <HomeHero hero={view.hero} />}
-      <RecentActivity rows={view.recentActivity} />
-    </>
+    <HomeLayout
+      greeting={greeting}
+      name={user?.firstName ?? "Jiya"}
+      view={view}
+    />
   );
 };

@@ -31,6 +31,7 @@ export interface HomeView {
   monthLabel: string;
   hero: HomeHeroView | null;
   recentActivity: HomeActivityRow[];
+  firstRun: boolean;
 }
 
 const PESOS = new Intl.NumberFormat("en-US", {
@@ -66,6 +67,7 @@ const formatAmount = (transaction: Transaction): string => {
 export const buildHomeView = (
   accounts: readonly Account[],
   transactions: readonly Transaction[],
+  now: Date = new Date(),
 ): HomeView => {
   const newestFirst = [...transactions].sort(
     (left, right) => right.occurredAt.getTime() - left.occurredAt.getTime(),
@@ -94,8 +96,7 @@ export const buildHomeView = (
     };
   });
 
-  const monthDate =
-    newestFirst[0]?.occurredAt ?? accounts[0]?.updatedAt ?? new Date();
+  const monthDate = newestFirst[0]?.occurredAt ?? accounts[0]?.updatedAt ?? now;
 
   return {
     monthLabel: MONTH_LABEL.format(monthDate),
@@ -108,5 +109,6 @@ export const buildHomeView = (
         }
       : null,
     recentActivity,
+    firstRun: accounts.length === 0 && transactions.length === 0,
   };
 };

@@ -48,6 +48,7 @@ import {
   MockCategoryRepository,
   MockIdentityProvider,
   MockTransactionRepository,
+  isMockEmpty,
 } from "./adapters/mock";
 import { sessionEvents } from "./events/session";
 
@@ -140,7 +141,7 @@ apiHttpClient.interceptors.response.use(
 
 // Account
 const mockAccountRepository = isMockEnabled
-  ? new MockAccountRepository()
+  ? new MockAccountRepository(isMockEmpty ? [] : undefined)
   : null;
 const mockCategoryRepository = isMockEnabled
   ? new MockCategoryRepository()
@@ -167,8 +168,9 @@ const deleteCategory = new DeleteCategory(categoryRepository);
 // Transaction
 const transactionRepository = isMockEnabled
   ? new DecoratedTransactionRepository(
-      new MockTransactionRepository(async (accountId) =>
-        mockAccountRepository!.getAccountType(accountId),
+      new MockTransactionRepository(
+        async (accountId) => mockAccountRepository!.getAccountType(accountId),
+        isMockEmpty ? [] : undefined,
       ),
     )
   : new DecoratedTransactionRepository(

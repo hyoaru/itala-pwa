@@ -64,8 +64,12 @@ export class MockTransactionRepository implements TransactionRepository {
     resolveAccountType: (
       accountId: string,
     ) => Promise<string | undefined> = async () => "asset",
+    transactions: Transaction[] = [
+      ...mockTransactions(),
+      ...mockReversedTransactions(),
+    ],
   ) {
-    this.transactions = [...mockTransactions(), ...mockReversedTransactions()];
+    this.transactions = [...transactions];
     this.idempotency = new Map();
     this.nextId = 1;
     this.resolveAccountType = resolveAccountType;

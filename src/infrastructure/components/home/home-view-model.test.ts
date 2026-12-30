@@ -10,6 +10,7 @@ describe("home view model", () => {
     const view = buildHomeView(mockAccounts(), mockTransactions());
 
     expect(view.monthLabel).toBe("November 2026");
+    expect(view.firstRun).toBe(false);
     expect(view.hero).toEqual({
       accountName: "Cash",
       typeLabel: "Asset",
@@ -47,5 +48,28 @@ describe("home view model", () => {
         incoming: false,
       },
     ]);
+  });
+
+  it("builds the first-run view with no hero or rows when accounts and activity are empty", () => {
+    const view = buildHomeView([], [], new Date("2026-11-20T00:00:00Z"));
+
+    expect(view.monthLabel).toBe("November 2026");
+    expect(view.firstRun).toBe(true);
+    expect(view.hero).toBeNull();
+    expect(view.recentActivity).toEqual([]);
+  });
+
+  it("shows the normal hero after the first account exists even with no activity", () => {
+    const [cash] = mockAccounts();
+    const view = buildHomeView([cash], []);
+
+    expect(view.firstRun).toBe(false);
+    expect(view.hero).toEqual({
+      accountName: "Cash",
+      typeLabel: "Asset",
+      balanceLabel: "₱6,500",
+      contextLabel: "1 account · 1 type",
+    });
+    expect(view.recentActivity).toEqual([]);
   });
 });
