@@ -203,4 +203,66 @@ describe("browse view model", () => {
       expect(rows).toEqual([]);
     }
   });
+
+  it("formats activity and reversed meta dates in the local timezone", () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Asia/Manila";
+    try {
+      const transaction = new Transaction({
+        id: "txn-manila",
+        amount: "850.00",
+        type: TransactionType.Expense,
+        accountId: "qa-cash",
+        categoryId: "",
+        description: "QA Split dinner",
+        occurredAt: new Date("2026-11-19T23:41:00Z"),
+        createdAt: new Date("2026-11-19T23:41:00Z"),
+        updatedAt: new Date("2026-11-19T23:41:00Z"),
+        display: {
+          displayAmount: "-850.00",
+          displayAccountId: "qa-cash",
+          displayKind: "split",
+          displayAccountCount: 3,
+          displayAccount: {
+            id: "qa-cash",
+            name: "QA Cash",
+            type: "asset",
+            icon: "cash",
+          },
+        },
+      });
+      const reversed: ReversedTransactionRow = {
+        id: "txn-manila",
+        transactionId: "txn-manila",
+        description: "QA Split dinner",
+        occurredAt: new Date("2026-11-19T23:41:00Z"),
+        displayAmount: "-850.00",
+        displayAccountId: "qa-cash",
+        displayAccount: {
+          id: "qa-cash",
+          name: "QA Cash",
+          type: "asset",
+          icon: "cash",
+        },
+        displayKind: "split",
+        displayAccountCount: 3,
+        rowType: "original",
+        reversedByTransactionId: "txn-reversal",
+        reversedByOccurredAt: new Date("2026-11-21T23:50:00Z"),
+      };
+
+      const view = buildBrowseView([], [transaction], [reversed]);
+
+      expect(view.monthLabel).toBe("November 2026");
+      expect(view.rowsByFilter.all[0]?.metaLabel).toBe(
+        "Nov 20 · split across 3",
+      );
+      expect(view.rowsByFilter.reversed[0]?.metaLabel).toBe(
+        "Nov 20 · QA Cash · Reversed Nov 22",
+      );
+    } finally {
+      if (originalTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimeZone;
+    }
+  });
 });

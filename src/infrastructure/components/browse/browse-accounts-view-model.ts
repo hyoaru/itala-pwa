@@ -1,13 +1,13 @@
 import type {
   Account,
+  AccountBalance,
   AccountStatementEntry,
   Transaction,
 } from "@/domain/entities";
+import { formatShortDate } from "../../formatting/display-date";
+import { resolveAccountType, resolveDisplayAccount } from "../account-display";
 import {
   ACCOUNT_TYPE_LABELS,
-  accountIconKeyFor,
-  accountTypeFor,
-  resolveAccountIconKey,
   type AccountIconKey,
   type AccountType,
 } from "../ui/account-icon-key";
@@ -80,28 +80,6 @@ const PESOS = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const resolveAccountType = (account: Account): AccountType =>
-  account.type ?? accountTypeFor(account.name);
-
-const resolveAccountIcon = (
-  account: Account,
-  type: AccountType,
-): AccountIconKey => {
-  if (account.icon !== undefined) {
-    return resolveAccountIconKey(type, account.icon);
-  }
-  if (account.type) {
-    return resolveAccountIconKey(type);
-  }
-  return accountIconKeyFor(account.name, type);
-};
-
 export const buildAccountActivityCopy = (
   entries: readonly Transaction[],
   fallbackCopy = "",
@@ -121,12 +99,12 @@ export const buildAccountActivityCopy = (
       display.displayKind === "split" || display.displayAccountCount > 2;
     const description = entry.description.trim();
     return isSplit
-      ? `${SHORT_DATE.format(entry.occurredAt)} ${description.toLowerCase()}`
+      ? `${formatShortDate(entry.occurredAt)} ${description.toLowerCase()}`
       : description;
   });
 
   if (parts.length === 1) {
-    return `${parts[0]} · ${SHORT_DATE.format(newestFirst[0].occurredAt)}`;
+    return `${parts[0]} · ${formatShortDate(newestFirst[0].occurredAt)}`;
   }
 
   return parts.join(" · ");
@@ -147,20 +125,8 @@ export const toStatementActivityEntryView = (
   entry: AccountStatementEntry,
   accounts: readonly Account[] = [],
 ): StatementActivityEntryView => {
-  const metadata = entry.account;
-  let accountName = "Deleted account";
-  let icon = resolveAccountIconKey("asset");
-  if (metadata && metadata.name.trim().length > 0) {
-    accountName = metadata.name;
-    icon = resolveAccountIconKey(metadata.type, metadata.icon);
-  } else {
-    const account = accounts.find((item) => item.id === entry.accountId);
-    if (account && account.name.trim().length > 0) {
-      const type = resolveAccountType(account);
-      accountName = account.name;
-      icon = resolveAccountIcon(account, type);
-    }
-  }
+  const account = accounts.find((item) => item.id === entry.accountId);
+  const resolved = resolveDisplayAccount(account, entry.account);
   return {
     id: entry.id,
     transactionId: entry.transactionId,
@@ -168,8 +134,8 @@ export const toStatementActivityEntryView = (
     occurredAt: entry.occurredAt,
     amount: entry.amount,
     incoming: Number(entry.amount) > 0,
-    accountName,
-    icon,
+    accountName: resolved.name,
+    icon: resolved.icon,
   };
 };
 
@@ -190,35 +156,51 @@ export const buildStatementActivityCopy = (
 
   const parts = newestFirst.map((entry) => entry.description.trim());
   if (parts.length === 1) {
-    return `${parts[0]} · ${SHORT_DATE.format(newestFirst[0].occurredAt)}`;
+    return `${parts[0]} · ${formatShortDate(newestFirst[0].occurredAt)}`;
   }
   return parts.join(" · ");
+};
+
+const formatBalanceAmount = (balance: string): string | undefined => {
+  const numeric = Number(balance);
+  if (!Number.isFinite(numeric)) return undefined;
+  return `₱${PESOS.format(Math.abs(numeric))}`;
 };
 
 export const buildBrowseAccountsView = (
   accounts: readonly Account[],
   activityCopyByAccountId: Readonly<Record<string, string>> = {},
+  balances?: readonly AccountBalance[],
 ): BrowseAccountsView => {
   const rowsByType: Record<AccountGroupType, BrowseAccountRowView[]> = {
     asset: [],
     income: [],
     expense: [],
   };
+  const balanceById = balances
+    ? new Map(balances.map((item) => [item.id, item.balance]))
+    : undefined;
 
   for (const account of accounts) {
     const type = resolveAccountType(account);
     if (type === "liability") continue;
-    const formatted = `₱${PESOS.format(Math.abs(Number(account.balance)))}`;
-    const incoming = type === "income";
+    const rawBalance = balanceById
+      ? balanceById.get(account.id)
+      : account.balance;
+    const formatted =
+      rawBalance === undefined ? undefined : formatBalanceAmount(rawBalance);
+    const incoming = type === "income" && formatted !== undefined;
+    const resolved = resolveDisplayAccount(account);
     rowsByType[type].push({
       id: account.id,
       name: account.name,
       type,
       typeLabel: ACCOUNT_TYPE_LABELS[type],
-      icon: resolveAccountIcon(account, type),
-      amountLabel: incoming ? `+${formatted}` : formatted,
+      icon: resolved.icon,
+      amountLabel:
+        formatted === undefined ? "—" : incoming ? `+${formatted}` : formatted,
       incoming,
-      spentLabel: type === "expense",
+      spentLabel: type === "expense" && formatted !== undefined,
       activityCopy: activityCopyByAccountId[account.id] ?? "",
     });
   }

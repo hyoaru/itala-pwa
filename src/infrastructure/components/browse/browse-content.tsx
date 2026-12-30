@@ -2,9 +2,13 @@ import {
   useAccountActions,
   useBrowseAccountActivity,
   useBrowseReversedActivity,
+  useDashboardActions,
   useTransactionActions,
 } from "@/infrastructure/hooks";
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import {
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { BrowseAccountFilterRow } from "./browse-account-filter-row";
@@ -41,6 +45,7 @@ export const BrowseContent = ({
   );
   const { findAccountsInfinite } = useAccountActions();
   const { findTransactionsInfinite } = useTransactionActions();
+  const { findDashboard } = useDashboardActions();
   const reversedActivity = useBrowseReversedActivity();
   const accountActivity = useBrowseAccountActivity(
     accountState.selectedAccountId,
@@ -51,6 +56,7 @@ export const BrowseContent = ({
   const { data: transactionsData } = useSuspenseInfiniteQuery(
     findTransactionsInfinite(),
   );
+  const { data: dashboard } = useSuspenseQuery(findDashboard());
 
   const accounts = accountsData.pages.flatMap((page) => page.items);
   const transactions = transactionsData.pages.flatMap((page) => page.items);
@@ -68,6 +74,7 @@ export const BrowseContent = ({
     accountState.selectedAccountId
       ? { [accountState.selectedAccountId]: selectedActivityCopy }
       : {},
+    dashboard,
   );
   const visibleAccountGroups = accountGroupsForFilter(
     accountsView,

@@ -127,10 +127,33 @@ const accountByName = (
     (account) => account.name.trim().toLowerCase() === name.toLowerCase(),
   );
 
+const pickByNameOrFirst = (
+  accounts: readonly Account[],
+  name: string,
+): Account | undefined => accountByName(accounts, name) ?? accounts[0];
+
 export const defaultAccountIdsFor = (
   direction: RecordDirection,
   accounts: readonly Account[],
 ): { fromAccountId: string; toAccountId: string } => {
+  if (direction === "in") {
+    const incomeAccounts = accounts.filter(
+      (account) => resolveAccountType(account) === "income",
+    );
+    const assetAccounts = accounts.filter(
+      (account) => resolveAccountType(account) === "asset",
+    );
+    if (incomeAccounts.length > 0 && assetAccounts.length > 0) {
+      const from = pickByNameOrFirst(incomeAccounts, "Salary");
+      const to = pickByNameOrFirst(
+        assetAccounts.filter((account) => account.id !== from?.id),
+        "Cash",
+      );
+      if (from && to) {
+        return { fromAccountId: from.id, toAccountId: to.id };
+      }
+    }
+  }
   const names =
     direction === "in"
       ? (["Salary", "Cash"] as const)

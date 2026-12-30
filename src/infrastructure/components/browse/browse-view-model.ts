@@ -1,16 +1,16 @@
 import type {
   Account,
-  AccountDisplayMetadata,
   ReversedTransactionRow,
   Transaction,
 } from "@/domain/entities";
 import type { TransactionDisplayKind } from "@/domain/value-objects";
 import {
-  accountIconKeyFor,
-  accountTypeFor,
-  resolveAccountIconKey,
-  type AccountIconKey,
-} from "../ui/account-icon-key";
+  formatMonthLabel,
+  formatMonthName,
+  formatShortDate,
+} from "../../formatting/display-date";
+import { resolveDisplayAccount } from "../account-display";
+import type { AccountIconKey } from "../ui/account-icon-key";
 import { activityDisplayFor } from "./browse-activity-source";
 
 export type BrowseFilter = "all" | "out" | "in" | "splits" | "reversed";
@@ -54,28 +54,11 @@ const PESOS = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const MONTH_LABEL = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const MONTH_NAME = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  timeZone: "UTC",
-});
-
 export const formatBrowseMonthLabel = (date: Date): string =>
-  MONTH_LABEL.format(date);
+  formatMonthLabel(date);
 
 export const formatBrowseMonthName = (date: Date): string =>
-  MONTH_NAME.format(date).toUpperCase();
+  formatMonthName(date).toUpperCase();
 
 const formatSignedAmount = (
   displayAmount: string,
@@ -86,37 +69,6 @@ const formatSignedAmount = (
     label: `${incoming ? "+" : "−"}₱${PESOS.format(Math.abs(numeric))}`,
     incoming,
   };
-};
-
-const resolveDisplayAccount = (
-  accountById: Map<string, Account>,
-  displayAccountId: string,
-  metadata?: AccountDisplayMetadata,
-) => {
-  if (metadata) {
-    return {
-      name: metadata.name,
-      icon: resolveAccountIconKey(metadata.type, metadata.icon),
-    };
-  }
-  const account = accountById.get(displayAccountId);
-  if (!account || account.name.trim().length === 0) {
-    return {
-      name: "Deleted account",
-      icon: resolveAccountIconKey("asset"),
-    };
-  }
-  const type = account.type ?? accountTypeFor(account.name);
-  if (account.icon !== undefined) {
-    return {
-      name: account.name,
-      icon: resolveAccountIconKey(type, account.icon),
-    };
-  }
-  if (account.type) {
-    return { name: account.name, icon: resolveAccountIconKey(type) };
-  }
-  return { name: account.name, icon: accountIconKeyFor(account.name, type) };
 };
 
 export const buildBrowseView = (
@@ -133,14 +85,13 @@ export const buildBrowseView = (
   const activityRows: ActivityRow[] = newestFirst.map((transaction) => {
     const display = activityDisplayFor(transaction);
     const account = resolveDisplayAccount(
-      accountById,
-      display.displayAccountId,
+      accountById.get(display.displayAccountId),
       display.displayAccount,
     );
     const amount = formatSignedAmount(display.displayAmount);
     const isSplit =
       display.displayKind === "split" || display.displayAccountCount > 2;
-    const dateLabel = SHORT_DATE.format(transaction.occurredAt);
+    const dateLabel = formatShortDate(transaction.occurredAt);
     const metaLabel = isSplit
       ? `${dateLabel} · split across ${display.displayAccountCount}`
       : `${dateLabel} · ${account.name}`;
@@ -161,19 +112,18 @@ export const buildBrowseView = (
 
   const reversedActivityRows: BrowseRowView[] = reversedRows.map((row) => {
     const account = resolveDisplayAccount(
-      accountById,
-      row.displayAccountId,
+      accountById.get(row.displayAccountId),
       row.displayAccount,
     );
     const amount = formatSignedAmount(row.displayAmount);
-    const dateLabel = SHORT_DATE.format(row.occurredAt);
+    const dateLabel = formatShortDate(row.occurredAt);
     const linkDate =
       row.rowType === "original"
         ? row.reversedByOccurredAt
         : row.reversesOccurredAt;
     const linkLabel = row.rowType === "original" ? "Reversed" : "Reversal of";
     const metaLabel = linkDate
-      ? `${dateLabel} · ${account.name} · ${linkLabel} ${SHORT_DATE.format(linkDate)}`
+      ? `${dateLabel} · ${account.name} · ${linkLabel} ${formatShortDate(linkDate)}`
       : `${dateLabel} · ${account.name}`;
     return {
       id: row.id,

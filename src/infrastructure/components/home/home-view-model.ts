@@ -1,12 +1,15 @@
 import type { Account, AccountBalance, Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
+import { formatPesosBalance } from "../../formatting/currency";
+import {
+  formatMonthLabel,
+  formatShortDate,
+} from "../../formatting/display-date";
+import { resolveAccountType, resolveDisplayAccount } from "../account-display";
 import {
   ACCOUNT_TYPE_LABELS,
-  accountIconKeyFor,
   accountTypeFor,
-  resolveAccountIconKey,
   type AccountIconKey,
-  type AccountType,
 } from "../ui/account-icon-key";
 
 export { accountTypeFor };
@@ -44,24 +47,8 @@ const PESOS = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-const PESOS_WHOLE = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
-});
-
-const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const MONTH_LABEL = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 export const formatHomeMonthLabel = (date: Date): string =>
-  MONTH_LABEL.format(date);
+  formatMonthLabel(date);
 
 const plural = (count: number, singular: string, pluralForm: string) =>
   `${count} ${count === 1 ? singular : pluralForm}`;
@@ -71,11 +58,6 @@ const formatAmount = (transaction: Transaction): string => {
   const incoming = transaction.type === TransactionType.Income;
   return `${incoming ? "+" : "−"}₱${PESOS.format(magnitude)}`;
 };
-
-const resolveAccountType = (account: {
-  name: string;
-  type?: AccountType;
-}): AccountType => account.type ?? accountTypeFor(account.name);
 
 export const buildHomeView = (
   accounts: readonly HomeAccountBalance[],
@@ -93,18 +75,20 @@ export const buildHomeView = (
   const contextLabel = `${plural(accounts.length, "account", "accounts")} · ${plural(types.size, "type", "types")}`;
 
   const recentActivity = newestFirst.slice(0, 3).map((transaction) => {
-    const account = accountById.get(transaction.accountId);
-    const accountName = account?.name ?? "Deleted";
+    const displayAccountId =
+      transaction.display?.displayAccountId ?? transaction.accountId;
+    const resolved = resolveDisplayAccount(
+      accountById.get(displayAccountId),
+      transaction.display?.displayAccount,
+    );
     const incoming = transaction.type === TransactionType.Income;
     return {
       id: transaction.id,
       occurredAt: transaction.occurredAt,
       title: transaction.description,
-      metaLabel: `${SHORT_DATE.format(transaction.occurredAt)} · ${accountName}`,
-      accountName,
-      icon: account
-        ? resolveAccountIconKey(resolveAccountType(account), account.icon)
-        : accountIconKeyFor(accountName),
+      metaLabel: `${formatShortDate(transaction.occurredAt)} · ${resolved.name}`,
+      accountName: resolved.name,
+      icon: resolved.icon,
       amountLabel: formatAmount(transaction),
       incoming,
     };
@@ -123,7 +107,7 @@ export const buildHomeView = (
       ? {
           accountName: heroAccount.name,
           typeLabel: ACCOUNT_TYPE_LABELS[resolveAccountType(heroAccount)],
-          balanceLabel: `₱${PESOS_WHOLE.format(Number(heroAccount.balance))}`,
+          balanceLabel: formatPesosBalance(heroAccount.balance),
           contextLabel,
         }
       : null,

@@ -1,16 +1,12 @@
 import type { Account } from "@/domain/entities";
 import type { AccountType } from "@/domain/value-objects";
+import { formatPesosBalance } from "../../formatting/currency";
 import {
   ACCOUNT_TYPE_LABELS,
   accountTypeFor,
   isAccountIconKey,
   type AccountIconKey,
 } from "../ui/account-icon-key";
-
-const PESOS = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 export interface ManageAccountViewModel {
   eyebrow: string;
@@ -21,12 +17,8 @@ export interface ManageAccountViewModel {
 export const resolveManageAccountType = (account: Account): AccountType =>
   account.type ?? accountTypeFor(account.name);
 
-export const formatAccountBalance = (balance: string): string => {
-  const numeric = Number(balance);
-  if (!Number.isFinite(numeric)) return "₱0.00";
-  const magnitude = `₱${PESOS.format(Math.abs(numeric))}`;
-  return numeric < 0 ? `−${magnitude}` : magnitude;
-};
+export const formatAccountBalance = (balance: string): string =>
+  formatPesosBalance(balance);
 
 export const buildManageAccountView = (
   account: Account,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { Account, AccountStatementEntry } from "@/domain/entities";
+import {
+  Account,
+  AccountBalance,
+  AccountStatementEntry,
+} from "@/domain/entities";
 import { mockAccountActivityCopy } from "@/infrastructure/adapters/mock/account-activity";
 import {
   mockAccounts,
@@ -468,5 +472,141 @@ describe("browse accounts view model", () => {
       typeLabel: "Asset",
       icon: "wallet",
     });
+  });
+
+  it("uses live dashboard balances for rows and the inline preview instead of A2 balances", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const accounts = [
+      new Account({
+        id: "qa-cash",
+        name: "QA Cash",
+        balance: "0",
+        type: "asset",
+        icon: "cash",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-salary",
+        name: "QA Salary",
+        balance: "0",
+        type: "income",
+        icon: "briefcase",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-groceries",
+        name: "QA Groceries",
+        balance: "0",
+        type: "expense",
+        icon: "basket",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ];
+    const dashboard = [
+      new AccountBalance({
+        id: "qa-cash",
+        name: "QA Cash",
+        balance: "3828.50",
+        type: "asset",
+        icon: "cash",
+      }),
+      new AccountBalance({
+        id: "qa-salary",
+        name: "QA Salary",
+        balance: "-5000.00",
+        type: "income",
+        icon: "briefcase",
+      }),
+      new AccountBalance({
+        id: "qa-groceries",
+        name: "QA Groceries",
+        balance: "921.50",
+        type: "expense",
+        icon: "basket",
+      }),
+    ];
+
+    const view = buildBrowseAccountsView(
+      accounts,
+      { "qa-cash": "QA Split dinner · Nov 20" },
+      dashboard,
+    );
+    const rows = Object.fromEntries(
+      view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]),
+    );
+
+    expect(rows["qa-cash"]).toMatchObject({
+      amountLabel: "₱3,828.50",
+      incoming: false,
+      spentLabel: false,
+      activityCopy: "QA Split dinner · Nov 20",
+    });
+    expect(rows["qa-salary"]).toMatchObject({
+      amountLabel: "+₱5,000.00",
+      incoming: true,
+    });
+    expect(rows["qa-groceries"]).toMatchObject({
+      amountLabel: "₱921.50",
+      spentLabel: true,
+    });
+
+    const preview = accountPreviewFor(view.groups, "qa-cash");
+    expect(preview?.kind).toBe("account");
+    if (preview?.kind === "account") {
+      expect(preview.row.amountLabel).toBe("₱3,828.50");
+      expect(preview.row.name).toBe("QA Cash");
+    }
+  });
+
+  it("shows a placeholder instead of 0.00 when a live balance is missing", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const account = new Account({
+      id: "qa-cash",
+      name: "QA Cash",
+      balance: "0",
+      type: "asset",
+      createdAt: at,
+      updatedAt: at,
+    });
+    const view = buildBrowseAccountsView([account], {}, []);
+    const row = view.groups[0]?.rows[0];
+
+    expect(row).toMatchObject({
+      amountLabel: "—",
+      incoming: false,
+      spentLabel: false,
+    });
+    expect(row?.amountLabel).not.toContain("₱0.00");
+  });
+
+  it("formats statement activity dates in the local timezone", () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Asia/Manila";
+    try {
+      const entry = new AccountStatementEntry({
+        id: "entry-1",
+        transactionId: "txn-1",
+        accountId: "qa-groceries",
+        amount: "-850.00",
+        description: "QA Split dinner",
+        occurredAt: new Date("2026-11-19T23:41:00Z"),
+        account: {
+          id: "qa-groceries",
+          name: "QA Groceries",
+          type: "expense",
+          icon: "basket",
+        },
+      });
+
+      expect(buildStatementActivityCopy([entry])).toBe(
+        "QA Split dinner · Nov 20",
+      );
+    } finally {
+      if (originalTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimeZone;
+    }
   });
 });

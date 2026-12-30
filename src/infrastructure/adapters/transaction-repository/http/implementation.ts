@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance } from "axios";
+import { AccountNotFoundError } from "@/application/ports/account-repository";
 import type {
   CreateRequest,
   CreateResponse,
@@ -259,6 +260,10 @@ export class HttpTransactionRepository implements TransactionRepository {
       return { id: response.data.id };
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
+        const data = (error.response.data ?? {}) as { message?: string };
+        if ((data.message ?? "").toLowerCase().includes("account")) {
+          throw new AccountNotFoundError(input.id, { cause: error });
+        }
         throw new TransactionNotFoundError(input.id);
       }
       if (axios.isAxiosError(error) && error.response?.status === 409) {

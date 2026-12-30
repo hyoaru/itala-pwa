@@ -389,4 +389,101 @@ describe("detail view model", () => {
     expect(view.lines.map((line) => line.label)).toEqual(["Cash pays", "Type"]);
     expect(view.explanation).toBe("Money out of Cash.");
   });
+
+  it("formats detail dates, notices and reversed labels in the local timezone", () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "Asia/Manila";
+    try {
+      const original = new Transaction({
+        id: "txn-manila",
+        amount: "850.00",
+        type: TransactionType.Expense,
+        accountId: "qa-cash",
+        categoryId: "",
+        description: "QA Split dinner",
+        occurredAt: new Date("2026-11-19T23:41:00Z"),
+        createdAt: new Date("2026-11-19T23:41:00Z"),
+        updatedAt: new Date("2026-11-21T23:50:00Z"),
+        display: {
+          displayAmount: "-850.00",
+          displayAccountId: "qa-cash",
+          displayKind: "split",
+          displayAccountCount: 3,
+          displayAccount: {
+            id: "qa-cash",
+            name: "QA Cash",
+            type: "asset",
+            icon: "cash",
+          },
+        },
+        postings: [
+          {
+            accountId: "qa-cash",
+            amount: "-850.00",
+            account: {
+              id: "qa-cash",
+              name: "QA Cash",
+              type: "asset",
+              icon: "cash",
+            },
+          },
+          {
+            accountId: "qa-groceries",
+            amount: "600.00",
+            account: {
+              id: "qa-groceries",
+              name: "QA Groceries",
+              type: "expense",
+              icon: "basket",
+            },
+          },
+          {
+            accountId: "qa-transport",
+            amount: "250.00",
+            account: {
+              id: "qa-transport",
+              name: "QA Transport",
+              type: "expense",
+              icon: "bus",
+            },
+          },
+        ],
+        reversedAt: new Date("2026-11-21T23:50:00Z"),
+        reversedByTransactionId: "txn-reversal",
+        reversedByOccurredAt: new Date("2026-11-21T23:50:00Z"),
+      });
+
+      const originalView = buildDetailView(original, []);
+
+      expect(originalView.dateTypeLabel).toBe("Nov 20 · Split");
+      expect(originalView.notice?.title).toBe("Reversed Nov 22");
+      expect(originalView.heroAriaLabel).toBe(
+        "QA Split dinner, November 20, split, reversed November 22",
+      );
+
+      const reversal = new Transaction({
+        id: "txn-reversal",
+        amount: "850.00",
+        type: TransactionType.Income,
+        accountId: "qa-cash",
+        categoryId: "",
+        description: "QA Split dinner",
+        occurredAt: new Date("2026-11-21T23:50:00Z"),
+        createdAt: new Date("2026-11-21T23:50:00Z"),
+        updatedAt: new Date("2026-11-21T23:50:00Z"),
+        reversesTransactionId: "txn-manila",
+        reversesOccurredAt: new Date("2026-11-19T23:41:00Z"),
+      });
+      const reversalView = buildDetailView(reversal, []);
+
+      expect(reversalView.dateTypeLabel).toBe("Nov 22 · Reversal");
+      expect(reversalView.notice?.title).toBe("Reversal of Nov 20");
+      expect(reversalView.heroAriaLabel).toBe(
+        "QA Split dinner reversal, November 22",
+      );
+    } finally {
+      if (originalTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimeZone;
+    }
+  });
 });

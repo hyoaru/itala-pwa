@@ -6,6 +6,7 @@ import type {
 } from "@/domain/entities";
 import { deriveTransactionDisplay } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
+import { formatLongDate, formatShortDate } from "../../formatting/display-date";
 import {
   accountIconKeyFor,
   accountTypeFor,
@@ -45,7 +46,7 @@ export interface DetailNoticeView {
 
 export type DetailReverseAction =
   | { kind: "enabled"; label: "Reverse transaction" }
-  | { kind: "disabled"; label: "Already reversed" }
+  | { kind: "disabled"; label: "Already reversed" | "Can't be reversed" }
   | { kind: "none" };
 
 export interface DetailView {
@@ -64,18 +65,6 @@ export interface DetailView {
 const PESOS = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
-
-const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const LONG_DATE = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  day: "numeric",
-  timeZone: "UTC",
 });
 
 const formatPesos = (value: string): string =>
@@ -310,7 +299,7 @@ export const buildDetailView = (
     notice = {
       ariaLabel: "Reversal of an earlier entry",
       title: transaction.reversesOccurredAt
-        ? `Reversal of ${SHORT_DATE.format(transaction.reversesOccurredAt)}`
+        ? `Reversal of ${formatShortDate(transaction.reversesOccurredAt)}`
         : "Reversal",
       text: "Linked to the original entry.",
       linkLabel: "View original",
@@ -321,7 +310,7 @@ export const buildDetailView = (
     notice = {
       ariaLabel: "Reversed entry",
       title: reversedDate
-        ? `Reversed ${SHORT_DATE.format(reversedDate)}`
+        ? `Reversed ${formatShortDate(reversedDate)}`
         : "Reversed",
       text: "Kept in history · removed from lists.",
       linkLabel: "View reversal",
@@ -336,11 +325,11 @@ export const buildDetailView = (
       ? { kind: "disabled", label: "Already reversed" }
       : { kind: "enabled", label: "Reverse transaction" };
 
-  const longDate = LONG_DATE.format(transaction.occurredAt);
+  const longDate = formatLongDate(transaction.occurredAt);
   const heroAriaLabel = isReversal
     ? `${transaction.description} reversal, ${longDate}`
     : reversedDate && transaction.reversedByTransactionId
-      ? `${transaction.description}, ${longDate}, ${typeLabel.toLowerCase()}, reversed ${LONG_DATE.format(reversedDate)}`
+      ? `${transaction.description}, ${longDate}, ${typeLabel.toLowerCase()}, reversed ${formatLongDate(reversedDate)}`
       : `${transaction.description}, ${longDate}, ${typeLabel.toLowerCase()}`;
 
   const mark = isReversal
@@ -355,7 +344,7 @@ export const buildDetailView = (
     description: transaction.description,
     heroAriaLabel,
     mark,
-    dateTypeLabel: `${SHORT_DATE.format(transaction.occurredAt)} · ${typeLabel}`,
+    dateTypeLabel: `${formatShortDate(transaction.occurredAt)} · ${typeLabel}`,
     amountLabel: heroAmount.label,
     incoming: heroAmount.incoming,
     lines,

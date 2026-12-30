@@ -1,6 +1,7 @@
 import { AxiosError, type AxiosInstance, type AxiosResponse } from "axios";
 import { describe, expect, it, vi } from "vitest";
 
+import { AccountNotFoundError } from "@/application/ports/account-repository";
 import { Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import { HttpTransactionRepository } from "./implementation";
@@ -659,6 +660,31 @@ describe("HttpTransactionRepository", () => {
         occurredAt: "2026-11-22T00:00:00.000Z",
       }),
     ).rejects.toBeInstanceOf(TransactionNotFoundError);
+  });
+
+  it("maps a 404 reversal caused by a missing or deleted account to AccountNotFoundError", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockRejectedValue(
+      new AxiosError(
+        "Request failed with status code 404",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 404,
+          data: { code: "RESOURCE_NOT_FOUND", message: "account not found" },
+        } as AxiosResponse,
+      ),
+    );
+
+    const repository = new HttpTransactionRepository(httpClient);
+    await expect(
+      repository.reverse({
+        id: "txn-123",
+        originalOccurredAt: "2026-11-20T00:00:00.000Z",
+        occurredAt: "2026-11-22T00:00:00.000Z",
+      }),
+    ).rejects.toBeInstanceOf(AccountNotFoundError);
   });
 
   it("maps a 409 reversal to TransactionAlreadyReversedError", async () => {

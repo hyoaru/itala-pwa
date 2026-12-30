@@ -118,7 +118,7 @@ describe("home layout normal", () => {
 
     expect(html).toContain("it-card it-card--hero home-hero");
     expect(html).not.toContain("it-card--hero--empty");
-    expect(html).toContain(">₱6,500</p>");
+    expect(html).toContain(">₱6,500.00</p>");
     expect(html).toContain("4 accounts · 3 types");
     expect(html).toContain(">Weekly groceries</span>");
     expect(html).toContain(">Payday</span>");
@@ -151,7 +151,7 @@ describe("home layout normal", () => {
 
     expect(html).toContain("it-card it-card--hero home-hero");
     expect(html).not.toContain("it-card--hero--empty");
-    expect(html).toContain(">₱6,500</p>");
+    expect(html).toContain(">₱6,500.00</p>");
     expect(html).toContain("1 account · 1 type");
     expect(html).not.toContain("+ New account");
     expect(html).not.toContain("See all");

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Account } from "@/domain/entities";
 import { mockAccounts } from "@/infrastructure/adapters/mock/seed";
 import {
   accountTileFor,
@@ -503,6 +504,89 @@ describe("record view model", () => {
     expect(accountTileFor(accounts, "missing")).toEqual({
       id: "",
       name: "Choose account",
+    });
+  });
+
+  it("defaults Money in to an income account and an asset account by type for custom names", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const customAccounts = [
+      new Account({
+        id: "qa-cash",
+        name: "QA Cash",
+        balance: "0",
+        type: "asset",
+        icon: "cash",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-groceries",
+        name: "QA Groceries",
+        balance: "0",
+        type: "expense",
+        icon: "basket",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "qa-salary",
+        name: "QA Salary",
+        balance: "0",
+        type: "income",
+        icon: "briefcase",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ];
+    const initial = initialRecordState(customAccounts);
+    expect(initial).toMatchObject({
+      direction: "out",
+      fromAccountId: "qa-cash",
+      toAccountId: "qa-groceries",
+    });
+
+    const moneyIn = setRecordDirection(initial, "in", customAccounts);
+    expect(moneyIn).toMatchObject({
+      direction: "in",
+      fromAccountId: "qa-salary",
+      toAccountId: "qa-cash",
+    });
+    expect(moneyIn.amount).toBe(initial.amount);
+    expect(moneyIn.description).toBe(initial.description);
+    expect(moneyIn.occurredAt).toBe(initial.occurredAt);
+    expect(moneyIn.splitActive).toBe(false);
+  });
+
+  it("falls back to the name-based Money in defaults when no matching type accounts exist", () => {
+    const at = new Date("2026-11-01T00:00:00Z");
+    const accounts = [
+      new Account({
+        id: "salary-asset",
+        name: "Salary",
+        balance: "0",
+        type: "asset",
+        createdAt: at,
+        updatedAt: at,
+      }),
+      new Account({
+        id: "cash-expense",
+        name: "Cash",
+        balance: "0",
+        type: "expense",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ];
+
+    const state = setRecordDirection(
+      initialRecordState(mockAccounts()),
+      "in",
+      accounts,
+    );
+
+    expect(state).toMatchObject({
+      fromAccountId: "salary-asset",
+      toAccountId: "cash-expense",
     });
   });
 });
