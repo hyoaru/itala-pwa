@@ -25,7 +25,11 @@ import { BrowseFilterRow } from "./browse-filter-row";
 import { BrowseHeader } from "./browse-header";
 import { buildBrowseView, type BrowseFilter } from "./browse-view-model";
 
-export const BrowseContent = () => {
+interface BrowseContentProps {
+  recordedMessage?: string;
+}
+
+export const BrowseContent = ({ recordedMessage }: BrowseContentProps) => {
   const [filter, setFilter] = useState<BrowseFilter>("all");
   const [tab, setTab] = useState<BrowseTab>("activity");
   const [accountState, setAccountState] = useState<AccountsViewState>(
@@ -93,6 +97,11 @@ export const BrowseContent = () => {
         view={tab}
         onViewChange={handleViewChange}
       />
+      {recordedMessage && (
+        <p className="browse-status" role="status" aria-live="polite">
+          {recordedMessage}
+        </p>
+      )}
       {tab === "activity" ? (
         <>
           <BrowseFilterRow filter={filter} onChange={setFilter} />

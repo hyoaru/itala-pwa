@@ -5,6 +5,7 @@
 @import "./styles/home.css";
 @import "./styles/browse.css";
 @import "./styles/detail.css";
+@import "./styles/record.css";
 
 @theme {
   --font-sans: "DM Sans Variable", "DM Sans", sans-serif;

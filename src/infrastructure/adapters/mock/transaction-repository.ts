@@ -122,6 +122,13 @@ export class MockTransactionRepository implements TransactionRepository {
 
     const id = `mock-transaction-${this.nextId++}`;
     const now = new Date();
+    const occurredAtDate = new Date(input.occurredAt);
+    if (Number.isNaN(occurredAtDate.getTime())) {
+      throw new TransactionValidationError(
+        "Choose a date and time before saving.",
+        "occurredAt",
+      );
+    }
     const summary = await this.buildSummary(
       id,
       input.description,
@@ -139,7 +146,7 @@ export class MockTransactionRepository implements TransactionRepository {
         accountId: summary.displayAccountId,
         categoryId: "",
         description: input.description,
-        occurredAt: new Date(`${input.occurredAt}T00:00:00Z`),
+        occurredAt: occurredAtDate,
         createdAt: now,
         updatedAt: now,
         display: {
@@ -303,7 +310,7 @@ export class MockTransactionRepository implements TransactionRepository {
     return {
       id: transaction.id,
       description: transaction.description,
-      occurredAt: transaction.occurredAt.toISOString().slice(0, 10),
+      occurredAt: transaction.occurredAt.toISOString(),
       displayAmount: transaction.display?.displayAmount ?? transaction.amount,
       displayAccountId:
         transaction.display?.displayAccountId ?? transaction.accountId,

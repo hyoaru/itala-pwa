@@ -2,12 +2,16 @@ import { AsyncBoundary } from "../ui/async-boundary";
 import { Dock } from "../ui/dock";
 import { BrowseContent } from "./browse-content";
 
-export const BrowseScreen = () => (
+interface BrowseScreenProps {
+  recordedMessage?: string;
+}
+
+export const BrowseScreen = ({ recordedMessage }: BrowseScreenProps) => (
   <div className="browse-screen">
     <div className="browse-scroll">
       <div className="browse-pad">
         <AsyncBoundary classNames={{ base: "browse-loading" }}>
-          <BrowseContent />
+          <BrowseContent recordedMessage={recordedMessage} />
         </AsyncBoundary>
       </div>
     </div>

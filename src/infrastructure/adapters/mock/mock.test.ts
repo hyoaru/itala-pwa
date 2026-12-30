@@ -44,6 +44,43 @@ describe("mock adapters", () => {
     expect(summary.displayAccountCount).toBe(2);
   });
 
+  it("records an ISO date-time occurred_at and keeps it on the saved transaction", async () => {
+    const transactions = withAccounts();
+    const occurredAt = "2026-11-20T09:41:00.000Z";
+    const summary = await transactions.create({
+      ...input,
+      occurredAt,
+      idempotencyKey: "key-datetime",
+    });
+
+    expect(summary.occurredAt).toBe(occurredAt);
+    const saved = await transactions.findOne(summary.id);
+    expect(saved.occurredAt).toEqual(new Date(occurredAt));
+    expect(saved.description).toBe("Weekly groceries");
+  });
+
+  it("records a money-in entry as income on the receiving balance account", async () => {
+    const transactions = withAccounts();
+    const summary = await transactions.create({
+      description: "Payday",
+      occurredAt: "2026-11-18T08:00:00.000Z",
+      postings: [
+        { accountId: "mock-salary", amount: "-8000.00" },
+        { accountId: "mock-cash", amount: "8000.00" },
+      ],
+      idempotencyKey: "key-income",
+    });
+
+    expect(summary).toMatchObject({
+      description: "Payday",
+      occurredAt: "2026-11-18T08:00:00.000Z",
+      displayAmount: "8000.00",
+      displayAccountId: "mock-cash",
+      displayKind: "income",
+      displayAccountCount: 2,
+    });
+  });
+
   it("marks a three-leg transaction as a split", async () => {
     const transactions = withAccounts();
     const summary = await transactions.create({

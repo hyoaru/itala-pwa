@@ -3,6 +3,7 @@ export * from "./layout";
 export * from "./home";
 export * from "./browse";
 export * from "./detail";
+export * from "./record";
 export * from "./ui";
 export * from "./new-category-modal";
 export * from "./edit-category-modal";

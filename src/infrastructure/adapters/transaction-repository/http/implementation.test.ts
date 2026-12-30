@@ -15,11 +15,12 @@ describe("HttpTransactionRepository", () => {
   it("creates a transaction and returns its summary", async () => {
     const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
 
+    const occurredAt = "2026-11-20T09:41:00.000Z";
     vi.mocked(httpClient.post).mockResolvedValue({
       data: {
         id: "txn-123",
         description: "Weekly groceries",
-        occurred_at: "2026-12-01",
+        occurred_at: occurredAt,
         display_amount: "-1250.00",
         display_account_id: "account-1",
         display_kind: "expense",
@@ -30,7 +31,7 @@ describe("HttpTransactionRepository", () => {
     const repository = new HttpTransactionRepository(httpClient);
     const result = await repository.create({
       description: "Weekly groceries",
-      occurredAt: "2026-12-01",
+      occurredAt,
       postings: [
         { accountId: "account-1", amount: "-1250.00" },
         { accountId: "account-2", amount: "1250.00" },
@@ -41,7 +42,7 @@ describe("HttpTransactionRepository", () => {
     expect(result).toEqual({
       id: "txn-123",
       description: "Weekly groceries",
-      occurredAt: "2026-12-01",
+      occurredAt,
       displayAmount: "-1250.00",
       displayAccountId: "account-1",
       displayKind: "expense",
@@ -52,7 +53,7 @@ describe("HttpTransactionRepository", () => {
       "/transactions",
       {
         description: "Weekly groceries",
-        occurred_at: "2026-12-01",
+        occurred_at: occurredAt,
         postings: [
           { account_id: "account-1", amount: "-1250.00" },
           { account_id: "account-2", amount: "1250.00" },
