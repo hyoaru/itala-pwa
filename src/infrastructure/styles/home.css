@@ -1,0 +1,103 @@
+/* Home screen layout from the design guide. Component styles live in components.css. */
+.home-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 86px;
+  background: var(--background);
+}
+.home-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.home-scroll::-webkit-scrollbar {
+  display: none;
+}
+.home-pad {
+  padding: 12px var(--screen-gutter) var(--screen-bottom);
+}
+.home-loading {
+  height: 420px;
+}
+.home-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 27px;
+}
+.home-wordmark {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.home-month-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+.home-greeting {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.home-hero {
+  margin-top: 22px;
+}
+.home-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 23px 1px 8px;
+}
+.home-section-heading h2 {
+  margin: 0;
+}
+.home-section-link {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.home-section-link:focus-visible,
+.home-activity-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-small);
+}
+.home-transaction-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-activity-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.home-empty-block {
+  padding: var(--space-3-5) var(--space-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.home-empty-copy {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}

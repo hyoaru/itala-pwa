@@ -63,7 +63,7 @@ export const mockTransactions = (): Transaction[] => [
     id: "mock-txn-payday",
     amount: "8000",
     type: TransactionType.Income,
-    accountId: "mock-cash",
+    accountId: "mock-salary",
     categoryId: "mock-cat-salary",
     description: "Payday",
     occurredAt: at("2026-11-18T00:00:00Z"),

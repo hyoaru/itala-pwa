@@ -108,7 +108,9 @@ describe("mock adapters", () => {
     const expenses = await transactions.find({ type: "expense" });
     expect(expenses.items).toHaveLength(2);
     const cash = await transactions.find({ accountId: "mock-cash" });
-    expect(cash.items).toHaveLength(3);
+    expect(cash.items).toHaveLength(2);
+    const salary = await transactions.find({ accountId: "mock-salary" });
+    expect(salary.items).toHaveLength(1);
   });
 
   it("creates and deletes an account", async () => {

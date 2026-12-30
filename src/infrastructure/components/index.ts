@@ -1,5 +1,6 @@
 export * from "./defaults";
 export * from "./layout";
+export * from "./home";
 export * from "./ui";
 export * from "./new-category-modal";
 export * from "./edit-category-modal";
