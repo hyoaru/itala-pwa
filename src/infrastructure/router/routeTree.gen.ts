@@ -16,10 +16,12 @@ import { Route as ResetPasswordRouteImport } from "./routes/reset-password";
 import { Route as SignInRouteImport } from "./routes/sign-in";
 import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as VerifyRouteImport } from "./routes/verify";
+import { Route as AccountsNewRouteImport } from "./routes/accounts/new";
 import { Route as CategoriesIndexRouteImport } from "./routes/categories/index";
 import { Route as TransactionsIndexRouteImport } from "./routes/transactions/index";
 import { Route as TransactionsTransactionIdRouteImport } from "./routes/transactions/$transactionId";
 import { Route as TransactionsNewRouteImport } from "./routes/transactions/new";
+import { Route as AccountsAccountIdManageRouteImport } from "./routes/accounts/$accountId/manage";
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -56,6 +58,11 @@ const VerifyRoute = VerifyRouteImport.update({
   path: "/verify",
   getParentRoute: () => rootRouteImport,
 } as any);
+const AccountsNewRoute = AccountsNewRouteImport.update({
+  id: "/accounts/new",
+  path: "/accounts/new",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
   id: "/categories/",
   path: "/categories/",
@@ -77,6 +84,11 @@ const TransactionsNewRoute = TransactionsNewRouteImport.update({
   path: "/transactions/new",
   getParentRoute: () => rootRouteImport,
 } as any);
+const AccountsAccountIdManageRoute = AccountsAccountIdManageRouteImport.update({
+  id: "/accounts/$accountId/manage",
+  path: "/accounts/$accountId/manage",
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
@@ -86,10 +98,12 @@ export interface FileRoutesByFullPath {
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/verify": typeof VerifyRoute;
+  "/accounts/new": typeof AccountsNewRoute;
   "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
   "/transactions/new": typeof TransactionsNewRoute;
   "/categories/": typeof CategoriesIndexRoute;
   "/transactions/": typeof TransactionsIndexRoute;
+  "/accounts/$accountId/manage": typeof AccountsAccountIdManageRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
@@ -99,10 +113,12 @@ export interface FileRoutesByTo {
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/verify": typeof VerifyRoute;
+  "/accounts/new": typeof AccountsNewRoute;
   "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
   "/transactions/new": typeof TransactionsNewRoute;
   "/categories": typeof CategoriesIndexRoute;
   "/transactions": typeof TransactionsIndexRoute;
+  "/accounts/$accountId/manage": typeof AccountsAccountIdManageRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -113,10 +129,12 @@ export interface FileRoutesById {
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/verify": typeof VerifyRoute;
+  "/accounts/new": typeof AccountsNewRoute;
   "/transactions/$transactionId": typeof TransactionsTransactionIdRoute;
   "/transactions/new": typeof TransactionsNewRoute;
   "/categories/": typeof CategoriesIndexRoute;
   "/transactions/": typeof TransactionsIndexRoute;
+  "/accounts/$accountId/manage": typeof AccountsAccountIdManageRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -128,10 +146,12 @@ export interface FileRouteTypes {
     | "/sign-in"
     | "/sign-up"
     | "/verify"
+    | "/accounts/new"
     | "/transactions/$transactionId"
     | "/transactions/new"
     | "/categories/"
-    | "/transactions/";
+    | "/transactions/"
+    | "/accounts/$accountId/manage";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
@@ -141,10 +161,12 @@ export interface FileRouteTypes {
     | "/sign-in"
     | "/sign-up"
     | "/verify"
+    | "/accounts/new"
     | "/transactions/$transactionId"
     | "/transactions/new"
     | "/categories"
-    | "/transactions";
+    | "/transactions"
+    | "/accounts/$accountId/manage";
   id:
     | "__root__"
     | "/"
@@ -154,10 +176,12 @@ export interface FileRouteTypes {
     | "/sign-in"
     | "/sign-up"
     | "/verify"
+    | "/accounts/new"
     | "/transactions/$transactionId"
     | "/transactions/new"
     | "/categories/"
-    | "/transactions/";
+    | "/transactions/"
+    | "/accounts/$accountId/manage";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -168,10 +192,12 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute;
   SignUpRoute: typeof SignUpRoute;
   VerifyRoute: typeof VerifyRoute;
+  AccountsNewRoute: typeof AccountsNewRoute;
   TransactionsTransactionIdRoute: typeof TransactionsTransactionIdRoute;
   TransactionsNewRoute: typeof TransactionsNewRoute;
   CategoriesIndexRoute: typeof CategoriesIndexRoute;
   TransactionsIndexRoute: typeof TransactionsIndexRoute;
+  AccountsAccountIdManageRoute: typeof AccountsAccountIdManageRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -225,6 +251,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof VerifyRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/accounts/new": {
+      id: "/accounts/new";
+      path: "/accounts/new";
+      fullPath: "/accounts/new";
+      preLoaderRoute: typeof AccountsNewRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/categories/": {
       id: "/categories/";
       path: "/categories";
@@ -253,6 +286,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof TransactionsNewRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/accounts/$accountId/manage": {
+      id: "/accounts/$accountId/manage";
+      path: "/accounts/$accountId/manage";
+      fullPath: "/accounts/$accountId/manage";
+      preLoaderRoute: typeof AccountsAccountIdManageRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
@@ -264,10 +304,12 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   VerifyRoute: VerifyRoute,
+  AccountsNewRoute: AccountsNewRoute,
   TransactionsTransactionIdRoute: TransactionsTransactionIdRoute,
   TransactionsNewRoute: TransactionsNewRoute,
   CategoriesIndexRoute: CategoriesIndexRoute,
   TransactionsIndexRoute: TransactionsIndexRoute,
+  AccountsAccountIdManageRoute: AccountsAccountIdManageRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

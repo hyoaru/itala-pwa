@@ -16,9 +16,9 @@ export class UpdateAccount implements UseCase<
   public async execute(
     request: UpdateAccountRequest,
   ): Promise<UpdateAccountResponse> {
-    return await this.repository.update(
-      request.id,
-      request.name,
-    );
+    return await this.repository.update(request.id, {
+      name: request.name,
+      icon: request.icon,
+    });
   }
 }

@@ -53,6 +53,7 @@ export const NewAccountModal = (props: NewAccountModalProps) => {
       try {
         const id = await createAccountMutation.mutateAsync({
           name: value.name,
+          type: "asset",
         });
 
         form.reset();

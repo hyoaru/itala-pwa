@@ -16,6 +16,10 @@ export class CreateAccount implements UseCase<
   public async execute(
     request: CreateAccountRequest,
   ): Promise<CreateAccountResponse> {
-    return await this.repository.create(request.name);
+    return await this.repository.create({
+      name: request.name,
+      type: request.type,
+      icon: request.icon,
+    });
   }
 }

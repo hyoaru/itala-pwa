@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mockAccountActivityCopy } from "@/infrastructure/adapters/mock/account-activity";
 import { mockAccounts } from "@/infrastructure/adapters/mock/seed";
 import { BrowseAccountList } from "./browse-account-list";
@@ -11,6 +12,27 @@ import {
   accountGroupsForFilter,
   buildBrowseAccountsView,
 } from "./browse-accounts-view-model";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    ...rest
+  }: {
+    to: string;
+    params?: { accountId?: string };
+    children?: ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a
+      href={params?.accountId ? `/accounts/${params.accountId}/manage` : to}
+      {...rest}
+    >
+      {children}
+    </a>
+  ),
+}));
 
 const buildView = () =>
   buildBrowseAccountsView(mockAccounts(), mockAccountActivityCopy());
@@ -37,6 +59,8 @@ describe("browse account preview", () => {
     expect(html).toContain(">Asset</span>");
     expect(html).toContain("₱6,500.00");
     expect(html).toContain("Weekly groceries · Bus fare · Nov 12 split");
+    expect(html).toContain('href="/accounts/mock-cash/manage"');
+    expect(html).toContain(">Manage account</a>");
   });
 
   it("marks incoming amounts with money-in and expense previews with spent", () => {

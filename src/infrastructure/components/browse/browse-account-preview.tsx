@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { AccountIcon } from "../ui/account-icon";
 import type { BrowseAccountRowView } from "./browse-accounts-view-model";
 
@@ -31,6 +32,13 @@ export const BrowseAccountPreview = ({ row }: BrowseAccountPreviewProps) => (
       {row.activityCopy && (
         <p className="browse-account-preview__meta">{row.activityCopy}</p>
       )}
+      <Link
+        to="/accounts/$accountId/manage"
+        params={{ accountId: row.id }}
+        className="browse-account-preview__manage"
+      >
+        Manage account
+      </Link>
     </div>
   </section>
 );

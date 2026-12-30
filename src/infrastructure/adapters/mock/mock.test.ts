@@ -163,12 +163,52 @@ describe("mock adapters", () => {
     });
   });
 
-  it("creates and deletes an account", async () => {
+  it("creates an account with type and optional icon override, then hides it on delete", async () => {
     const accounts = new MockAccountRepository();
-    const id = await accounts.create("Emergency");
-    expect((await accounts.findOne(id)).balance).toBe("0");
+    const id = await accounts.create({
+      name: "Emergency",
+      type: "asset",
+      icon: "bank",
+    });
+    const created = await accounts.findOne(id);
+    expect(created.balance).toBe("0");
+    expect(created.type).toBe("asset");
+    expect(created.icon).toBe("bank");
+
+    const defaultIconId = await accounts.create({
+      name: "Visa",
+      type: "liability",
+    });
+    const defaultIconAccount = await accounts.findOne(defaultIconId);
+    expect(defaultIconAccount.type).toBe("liability");
+    expect(defaultIconAccount.icon).toBeUndefined();
+
+    await accounts.update(id, { name: "Rainy day", icon: null });
+    const updated = await accounts.findOne(id);
+    expect(updated.name).toBe("Rainy day");
+    expect(updated.icon).toBeUndefined();
+
     await accounts.delete(id);
     await expect(accounts.findOne(id)).rejects.toThrow();
+    expect((await accounts.find()).items.map((item) => item.id)).not.toContain(
+      id,
+    );
+    expect(accounts.getAccountType(id)).toBe("asset");
+  });
+
+  it("rejects duplicate account names and keeps names unique per live account", async () => {
+    const accounts = new MockAccountRepository();
+    await expect(
+      accounts.create({ name: " cash ", type: "asset" }),
+    ).rejects.toThrowError(/already exists/);
+
+    const id = await accounts.create({ name: "Bank", type: "asset" });
+    await expect(accounts.update(id, { name: "CASH" })).rejects.toThrowError(
+      /already exists/,
+    );
+
+    await accounts.update(id, { name: "  bank  " });
+    expect((await accounts.findOne(id)).name).toBe("bank");
   });
 
   it("signs in with a mock session", async () => {

@@ -1,0 +1,238 @@
+/* New and Manage account layouts from design guides 07 and 15. Component classes live in components.css. */
+.account-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.account-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.account-scroll::-webkit-scrollbar {
+  display: none;
+}
+.account-pad {
+  padding: 11px var(--space-5-5) var(--screen-bottom);
+}
+.account-form {
+  margin: 0;
+}
+.form-heading {
+  margin-bottom: 15px;
+}
+.type-choice {
+  margin: 15px 0 0;
+  padding: 0;
+  border: 0;
+}
+.type-choice .it-field__label {
+  margin-bottom: 7px;
+}
+.type-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.type-option {
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  background: var(--background);
+  font-family: var(--font-sans);
+  text-align: left;
+}
+.type-option.is-selected {
+  border-color: var(--ink);
+  color: var(--on-ink);
+  background: var(--ink);
+}
+.type-option.is-selected .type-option__hint {
+  color: var(--on-ink);
+  opacity: 0.72;
+}
+.type-option__name {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+}
+.type-option__hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.field-hint {
+  margin: 6px 2px 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.account-form .field-hint {
+  margin-top: 8px;
+}
+.icon-choice {
+  margin: 15px 0 0;
+  padding: 0;
+  border: 0;
+}
+.icon-choice .it-field__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  margin-bottom: 7px;
+}
+.it-optional {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.icon-choice + .field-hint {
+  margin-top: 7px;
+}
+.account-form .it-icon-picker {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1-5);
+}
+.account-form .it-icon-option {
+  width: 100%;
+  height: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border-color: var(--line);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  background: var(--background);
+}
+.account-form .it-icon-option .it-account-icon {
+  pointer-events: none;
+}
+.account-form .it-icon-option .it-account-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.account-form .it-icon-option[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--surface);
+}
+.account-form .it-btn {
+  margin-top: 16px;
+}
+.manage-lines {
+  margin-top: 12px;
+}
+.manage-lines .detail-line__amount {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.015em;
+}
+.manage-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 16px;
+}
+.account-form .manage-actions .it-btn {
+  margin-top: 0;
+}
+.manage-actions .it-btn--lime {
+  flex: 1;
+}
+.manage-actions .it-btn--danger {
+  width: auto;
+  min-height: var(--tap-min);
+  padding: 0 13px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.danger-zone__copy {
+  margin: 9px 2px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.delete-confirm {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.delete-confirm__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.delete-confirm__copy {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.delete-confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: 12px;
+}
+.account-form .delete-confirm__actions .it-btn {
+  margin-top: 0;
+  min-height: var(--tap-min);
+}
+.account-status {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.account-status.is-error {
+  color: var(--danger-ink);
+  font-weight: 650;
+}
+.state-block {
+  padding: 18px 16px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.state-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.state-copy {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.account-form .state-action,
+.state-action {
+  margin-top: 14px;
+}
+.account-screen .it-field__control[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.account-screen .it-icon-option:focus-visible,
+.account-screen .type-option:focus-visible,
+.account-screen .icon-button:focus-visible,
+.account-screen .it-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

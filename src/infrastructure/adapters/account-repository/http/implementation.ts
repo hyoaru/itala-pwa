@@ -12,8 +12,11 @@ import {
   type AccountPage,
   type AccountQuery,
   type AccountRepository,
+  type CreateAccountInput,
+  type UpdateAccountInput,
   AccountAlreadyExistsError,
   AccountNotFoundError,
+  AccountValidationError,
 } from "@/application/ports/account-repository";
 import { toAccount } from "./mapper";
 
@@ -24,16 +27,31 @@ export class HttpAccountRepository implements AccountRepository {
     this.httpClient = httpClient;
   }
 
-  public async create(name: string): Promise<string> {
+  public async create(input: CreateAccountInput): Promise<string> {
+    const request: CreateRequest = {
+      name: input.name,
+      type: input.type,
+    };
+    if (input.icon) {
+      request.icon = input.icon;
+    }
+
     try {
-      const response = await this.httpClient.post<CreateResponse>("/accounts", {
-        name,
-      } satisfies CreateRequest);
+      const response = await this.httpClient.post<CreateResponse>(
+        "/accounts",
+        request,
+      );
 
       return response.data.id;
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        throw new AccountValidationError(
+          "Check the account details and try again.",
+          { cause: error },
+        );
+      }
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        throw new AccountAlreadyExistsError(name);
+        throw new AccountAlreadyExistsError(input.name, { cause: error });
       }
 
       throw error;
@@ -48,7 +66,7 @@ export class HttpAccountRepository implements AccountRepository {
       return toAccount(response.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
-        throw new AccountNotFoundError(id);
+        throw new AccountNotFoundError(id, { cause: error });
       }
       throw error;
     }
@@ -72,17 +90,31 @@ export class HttpAccountRepository implements AccountRepository {
     };
   }
 
-  public async update(id: string, name: string): Promise<void> {
+  public async update(id: string, input: UpdateAccountInput): Promise<void> {
+    const request: UpdateRequest = {};
+    if (input.name !== undefined) {
+      request.name = input.name;
+    }
+    if (input.icon !== undefined) {
+      request.icon = input.icon;
+    }
+
     try {
-      await this.httpClient.put(`/accounts/${id}`, {
-        name,
-      } satisfies UpdateRequest);
+      await this.httpClient.patch<unknown>(`/accounts/${id}`, request);
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        throw new AccountValidationError(
+          "Check the account details and try again.",
+          { cause: error },
+        );
+      }
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        throw new AccountAlreadyExistsError(name);
+        throw new AccountAlreadyExistsError(input.name ?? "", {
+          cause: error,
+        });
       }
       if (axios.isAxiosError(error) && error.response?.status === 404) {
-        throw new AccountNotFoundError(id);
+        throw new AccountNotFoundError(id, { cause: error });
       }
 
       throw error;
@@ -93,8 +125,11 @@ export class HttpAccountRepository implements AccountRepository {
     try {
       await this.httpClient.delete(`/accounts/${id}`);
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 404) {
-        throw new AccountNotFoundError(id);
+      if (
+        axios.isAxiosError(error) &&
+        (error.response?.status === 404 || error.response?.status === 409)
+      ) {
+        throw new AccountNotFoundError(id, { cause: error });
       }
 
       throw error;

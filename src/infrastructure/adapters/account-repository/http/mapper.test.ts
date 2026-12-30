@@ -38,6 +38,20 @@ describe("account repository http mapper", () => {
     expect(account.icon).toBe("bank");
   });
 
+  it("treats an empty icon override as absent so the type default applies", () => {
+    const account = toAccount({
+      id: "account-123",
+      name: "Bank",
+      type: "asset",
+      icon: "",
+      created_at: "2024-01-01T00:00:00.000Z",
+      updated_at: "2024-01-02T00:00:00.000Z",
+    });
+
+    expect(account.balance).toBe("0");
+    expect(account.icon).toBeUndefined();
+  });
+
   it("ignores unknown account type metadata", () => {
     const account = toAccount({
       id: "account-123",

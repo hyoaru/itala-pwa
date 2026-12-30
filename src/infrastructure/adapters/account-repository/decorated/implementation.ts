@@ -2,6 +2,8 @@ import type {
   AccountPage,
   AccountQuery,
   AccountRepository,
+  CreateAccountInput,
+  UpdateAccountInput,
 } from "@/application/ports/account-repository";
 import type { Account } from "@/domain/entities";
 import { LoggingAccountRepository } from "../logging";
@@ -13,8 +15,8 @@ export class DecoratedAccountRepository implements AccountRepository {
     this.inner = new LoggingAccountRepository(inner);
   }
 
-  public async create(name: string): Promise<string> {
-    return this.inner.create(name);
+  public async create(input: CreateAccountInput): Promise<string> {
+    return this.inner.create(input);
   }
 
   public async findOne(id: string): Promise<Account> {
@@ -25,8 +27,8 @@ export class DecoratedAccountRepository implements AccountRepository {
     return this.inner.find(query);
   }
 
-  public async update(id: string, name: string): Promise<void> {
-    return this.inner.update(id, name);
+  public async update(id: string, input: UpdateAccountInput): Promise<void> {
+    return this.inner.update(id, input);
   }
 
   public async delete(id: string): Promise<void> {

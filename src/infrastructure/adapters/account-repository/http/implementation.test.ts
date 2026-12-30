@@ -6,46 +6,68 @@ import { HttpAccountRepository } from "./implementation";
 import {
   AccountAlreadyExistsError,
   AccountNotFoundError,
+  AccountValidationError,
 } from "@/application/ports/account-repository";
 
+const axiosError = (status: number) =>
+  new AxiosError(
+    `Request failed with status code ${status}`,
+    "ERR_BAD_REQUEST",
+    undefined,
+    undefined,
+    { status } as AxiosResponse,
+  );
+
 describe("HttpAccountRepository", () => {
-  it("creates an account and returns its ID", async () => {
+  it("creates an account with its type and returns its ID", async () => {
     const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
 
     vi.mocked(httpClient.post).mockResolvedValue({
-      data: {
-        id: "account-123",
-      },
+      data: { id: "account-123" },
     });
 
     const repository = new HttpAccountRepository(httpClient);
-    const result = await repository.create("Cash");
+    const result = await repository.create({ name: "Cash", type: "asset" });
 
     expect(result).toBe("account-123");
-
     expect(httpClient.post).toHaveBeenCalledWith("/accounts", {
       name: "Cash",
+      type: "asset",
+    });
+  });
+
+  it("sends an explicit icon override on create only when picked", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockResolvedValue({
+      data: { id: "account-456" },
+    });
+
+    const repository = new HttpAccountRepository(httpClient);
+    await repository.create({ name: "Card", type: "liability", icon: "card" });
+
+    expect(httpClient.post).toHaveBeenCalledWith("/accounts", {
+      name: "Card",
+      type: "liability",
+      icon: "card",
     });
   });
 
   it("throws an AccountAlreadyExistsError when the account already exists", async () => {
     const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.post).mockRejectedValue(
-      new AxiosError(
-        "Request failed with status code 409",
-        "ERR_BAD_REQUEST",
-        undefined,
-        undefined,
-        {
-          status: 409,
-        } as AxiosResponse,
-      ),
-    );
+    vi.mocked(httpClient.post).mockRejectedValue(axiosError(409));
 
     const repository = new HttpAccountRepository(httpClient);
-    const promise = repository.create("Cash");
+    const promise = repository.create({ name: "Cash", type: "asset" });
     await expect(promise).rejects.toBeInstanceOf(AccountAlreadyExistsError);
+  });
+
+  it("throws an AccountValidationError on a bad create request", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockRejectedValue(axiosError(400));
+
+    const repository = new HttpAccountRepository(httpClient);
+    const promise = repository.create({ name: "Cash", type: "asset" });
+    await expect(promise).rejects.toBeInstanceOf(AccountValidationError);
   });
 
   it("finds an account by ID and maps it to a domain entity", async () => {
@@ -73,20 +95,30 @@ describe("HttpAccountRepository", () => {
     expect(result.updatedAt).toEqual(new Date("2024-01-02T00:00:00.000Z"));
   });
 
+  it("maps an account response without a balance to a safe zero balance", async () => {
+    const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.get).mockResolvedValue({
+      data: {
+        id: "account-123",
+        name: "Cash",
+        type: "asset",
+        icon: "cash",
+        created_at: "2024-01-01T00:00:00.000Z",
+        updated_at: "2024-01-02T00:00:00.000Z",
+      },
+    });
+
+    const repository = new HttpAccountRepository(httpClient);
+    const result = await repository.findOne("account-123");
+
+    expect(result.balance).toBe("0");
+    expect(result.type).toBe("asset");
+    expect(result.icon).toBe("cash");
+  });
+
   it("throws an AccountNotFoundError when the account does not exist", async () => {
     const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.get).mockRejectedValue(
-      new AxiosError(
-        "Request failed with status code 404",
-        "ERR_BAD_REQUEST",
-        undefined,
-        undefined,
-        {
-          status: 404,
-        } as AxiosResponse,
-      ),
-    );
+    vi.mocked(httpClient.get).mockRejectedValue(axiosError(404));
 
     const repository = new HttpAccountRepository(httpClient);
     const promise = repository.findOne("account-123");
@@ -124,7 +156,6 @@ describe("HttpAccountRepository", () => {
 
   it("passes query filters as request params", async () => {
     const httpClient = { get: vi.fn() } as unknown as AxiosInstance;
-
     vi.mocked(httpClient.get).mockResolvedValue({
       data: { items: [], next_cursor: null },
     });
@@ -140,62 +171,67 @@ describe("HttpAccountRepository", () => {
     });
   });
 
-  it("updates an account", async () => {
-    const httpClient = { put: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.put).mockResolvedValue({});
+  it("patches an account name", async () => {
+    const httpClient = { patch: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.patch).mockResolvedValue({});
 
     const repository = new HttpAccountRepository(httpClient);
-    await repository.update("account-123", "Wallet");
+    await repository.update("account-123", { name: "Wallet" });
 
-    expect(httpClient.put).toHaveBeenCalledWith("/accounts/account-123", {
+    expect(httpClient.patch).toHaveBeenCalledWith("/accounts/account-123", {
       name: "Wallet",
     });
   });
 
-  it("throws an AccountAlreadyExistsError when updating to an existing name", async () => {
-    const httpClient = { put: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.put).mockRejectedValue(
-      new AxiosError(
-        "Request failed with status code 409",
-        "ERR_BAD_REQUEST",
-        undefined,
-        undefined,
-        {
-          status: 409,
-        } as AxiosResponse,
-      ),
-    );
+  it("patches an account icon and clears it with null", async () => {
+    const httpClient = { patch: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.patch).mockResolvedValue({});
 
     const repository = new HttpAccountRepository(httpClient);
-    const promise = repository.update("account-123", "Wallet");
+    await repository.update("account-123", { icon: "bank" });
+    await repository.update("account-123", { name: "Cash", icon: null });
+
+    expect(httpClient.patch).toHaveBeenNthCalledWith(
+      1,
+      "/accounts/account-123",
+      { icon: "bank" },
+    );
+    expect(httpClient.patch).toHaveBeenNthCalledWith(
+      2,
+      "/accounts/account-123",
+      { name: "Cash", icon: null },
+    );
+  });
+
+  it("throws an AccountAlreadyExistsError when updating to an existing name", async () => {
+    const httpClient = { patch: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.patch).mockRejectedValue(axiosError(409));
+
+    const repository = new HttpAccountRepository(httpClient);
+    const promise = repository.update("account-123", { name: "Wallet" });
     await expect(promise).rejects.toBeInstanceOf(AccountAlreadyExistsError);
   });
 
-  it("throws an AccountNotFoundError when the account does not exist", async () => {
-    const httpClient = { put: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.put).mockRejectedValue(
-      new AxiosError(
-        "Request failed with status code 404",
-        "ERR_BAD_REQUEST",
-        undefined,
-        undefined,
-        {
-          status: 404,
-        } as AxiosResponse,
-      ),
-    );
+  it("throws an AccountValidationError when updating with bad details", async () => {
+    const httpClient = { patch: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.patch).mockRejectedValue(axiosError(400));
 
     const repository = new HttpAccountRepository(httpClient);
-    const promise = repository.update("account-123", "Wallet");
+    const promise = repository.update("account-123", { name: "Wallet" });
+    await expect(promise).rejects.toBeInstanceOf(AccountValidationError);
+  });
+
+  it("throws an AccountNotFoundError when the account does not exist", async () => {
+    const httpClient = { patch: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.patch).mockRejectedValue(axiosError(404));
+
+    const repository = new HttpAccountRepository(httpClient);
+    const promise = repository.update("account-123", { name: "Wallet" });
     await expect(promise).rejects.toBeInstanceOf(AccountNotFoundError);
   });
 
   it("deletes an account", async () => {
     const httpClient = { delete: vi.fn() } as unknown as AxiosInstance;
-
     vi.mocked(httpClient.delete).mockResolvedValue({});
 
     const repository = new HttpAccountRepository(httpClient);
@@ -204,20 +240,9 @@ describe("HttpAccountRepository", () => {
     expect(httpClient.delete).toHaveBeenCalledWith("/accounts/account-123");
   });
 
-  it("throws an AccountNotFoundError when deleting a missing account", async () => {
+  it("throws an AccountNotFoundError when deleting a missing or deleted account", async () => {
     const httpClient = { delete: vi.fn() } as unknown as AxiosInstance;
-
-    vi.mocked(httpClient.delete).mockRejectedValue(
-      new AxiosError(
-        "Request failed with status code 404",
-        "ERR_BAD_REQUEST",
-        undefined,
-        undefined,
-        {
-          status: 404,
-        } as AxiosResponse,
-      ),
-    );
+    vi.mocked(httpClient.delete).mockRejectedValue(axiosError(404));
 
     const repository = new HttpAccountRepository(httpClient);
     const promise = repository.delete("account-123");

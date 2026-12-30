@@ -6,9 +6,9 @@ export function toAccount(data: FindItem): Account {
   return new Account({
     id: data.id,
     name: data.name,
-    balance: data.balance,
+    balance: data.balance ?? "0",
     type: isAccountType(data.type) ? data.type : undefined,
-    icon: data.icon,
+    icon: data.icon || undefined,
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
   });

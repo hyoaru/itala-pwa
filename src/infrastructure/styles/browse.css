@@ -253,6 +253,41 @@
   font-size: 10px;
   line-height: 1.4;
 }
+.browse-accounts-new {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2-5);
+}
+.browse-accounts-new-link {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  padding: 0 2px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--line-note);
+  text-underline-offset: 3px;
+}
+.browse-accounts-new-link:focus-visible,
+.browse-account-preview__manage:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-small);
+}
+.browse-account-preview__manage {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  padding: 0 2px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--line-note);
+  text-underline-offset: 3px;
+}
 .browse-account-preview--deleted {
   display: block;
 }

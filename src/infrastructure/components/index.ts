@@ -5,6 +5,7 @@ export * from "./browse";
 export * from "./detail";
 export * from "./record";
 export * from "./sign-in";
+export * from "./accounts";
 export * from "./ui";
 export * from "./new-category-modal";
 export * from "./edit-category-modal";

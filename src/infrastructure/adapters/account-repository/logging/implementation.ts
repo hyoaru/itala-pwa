@@ -3,6 +3,8 @@ import {
   type AccountPage,
   type AccountQuery,
   type AccountRepository,
+  type CreateAccountInput,
+  type UpdateAccountInput,
 } from "@/application/ports/account-repository";
 import type { Account } from "@/domain/entities";
 import { logger } from "@/infrastructure/logger";
@@ -31,14 +33,14 @@ export class LoggingAccountRepository implements AccountRepository {
     }
   }
 
-  public async create(name: string): Promise<string> {
+  public async create(input: CreateAccountInput): Promise<string> {
     try {
-      logger.debug("Creating account", { name });
-      const result = await this.inner.create(name);
-      logger.info("Account created", { name });
+      logger.debug("Creating account", input);
+      const result = await this.inner.create(input);
+      logger.info("Account created", input);
       return result;
     } catch (error) {
-      this.logFailure("Failed to create account", { name }, error);
+      this.logFailure("Failed to create account", input, error);
       throw error;
     }
   }
@@ -67,13 +69,13 @@ export class LoggingAccountRepository implements AccountRepository {
     }
   }
 
-  public async update(id: string, name: string): Promise<void> {
+  public async update(id: string, input: UpdateAccountInput): Promise<void> {
     try {
-      logger.debug("Updating account", { id, name });
-      await this.inner.update(id, name);
-      logger.info("Account updated", { id, name });
+      logger.debug("Updating account", { id, ...input });
+      await this.inner.update(id, input);
+      logger.info("Account updated", { id, ...input });
     } catch (error) {
-      this.logFailure("Failed to update account", { id, name }, error);
+      this.logFailure("Failed to update account", { id, ...input }, error);
       throw error;
     }
   }

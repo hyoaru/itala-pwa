@@ -70,8 +70,12 @@ export const useAccountActions = () => {
         ): Promise<DeleteAccountResponse> => {
           return container.account.delete.execute(request);
         },
-        onSuccess: () => {
+        onSuccess: (_data, request) => {
+          queryClient.removeQueries({
+            queryKey: [baseKey, request.id],
+          });
           queryClient.invalidateQueries({ queryKey: [baseKey] });
+          queryClient.invalidateQueries({ queryKey: ["transactions"] });
         },
       }),
   };

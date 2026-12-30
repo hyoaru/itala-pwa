@@ -5,6 +5,7 @@ import {
   useTransactionActions,
 } from "@/infrastructure/hooks";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { BrowseAccountFilterRow } from "./browse-account-filter-row";
 import { BrowseAccountList } from "./browse-account-list";
@@ -27,11 +28,15 @@ import { buildBrowseView, type BrowseFilter } from "./browse-view-model";
 
 interface BrowseContentProps {
   recordedMessage?: string;
+  initialTab?: BrowseTab;
 }
 
-export const BrowseContent = ({ recordedMessage }: BrowseContentProps) => {
+export const BrowseContent = ({
+  recordedMessage,
+  initialTab = "activity",
+}: BrowseContentProps) => {
   const [filter, setFilter] = useState<BrowseFilter>("all");
-  const [tab, setTab] = useState<BrowseTab>("activity");
+  const [tab, setTab] = useState<BrowseTab>(initialTab);
   const [accountState, setAccountState] = useState<AccountsViewState>(
     INITIAL_ACCOUNTS_VIEW_STATE,
   );
@@ -128,6 +133,11 @@ export const BrowseContent = ({ recordedMessage }: BrowseContentProps) => {
         </>
       ) : (
         <>
+          <div className="browse-accounts-new">
+            <Link to="/accounts/new" className="browse-accounts-new-link">
+              New account
+            </Link>
+          </div>
           <BrowseAccountFilterRow
             filter={accountState.filter}
             onChange={handleAccountFilterChange}

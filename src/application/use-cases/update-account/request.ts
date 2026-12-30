@@ -1,4 +1,5 @@
 export type UpdateAccountRequest = {
   id: string;
-  name: string;
+  name?: string;
+  icon?: string | null;
 };
