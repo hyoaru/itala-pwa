@@ -5,16 +5,21 @@ import type {
   FindOneResponse,
   FindRequest,
   FindResponse,
+  ReverseRequest,
+  ReverseResponse,
   UpdateRequest,
 } from "./dto";
 import type { Transaction } from "@/domain/entities";
 import {
   type CreatedTransactionSummary,
   type CreateTransactionInput,
+  type ReversedTransactionSummary,
+  type ReverseTransactionInput,
   type TransactionDisplayKind,
   type TransactionPage,
   type TransactionQuery,
   type TransactionRepository,
+  TransactionAlreadyReversedError,
   TransactionConflictError,
   TransactionLockedError,
   TransactionNotFoundError,
@@ -179,6 +184,42 @@ export class HttpTransactionRepository implements TransactionRepository {
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
         throw new TransactionNotFoundError(id);
+      }
+
+      throw error;
+    }
+  }
+
+  public async reverse(
+    input: ReverseTransactionInput,
+  ): Promise<ReversedTransactionSummary> {
+    try {
+      const response = await this.httpClient.post<ReverseResponse>(
+        `/transactions/${input.id}/reversal`,
+        { occurred_at: input.occurredAt } satisfies ReverseRequest,
+      );
+      return { id: response.data.id };
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        throw new TransactionNotFoundError(input.id);
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        const { code } = (error.response.data ?? {}) as { code?: string };
+        if (code === "RESOURCE_LOCKED") {
+          throw new TransactionLockedError({ cause: error });
+        }
+        throw new TransactionAlreadyReversedError({ cause: error });
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 400) {
+        const data = (error.response.data ?? {}) as {
+          message?: string;
+          field?: string;
+        };
+        throw new TransactionValidationError(
+          data.message ?? "Invalid reversal",
+          data.field,
+          { cause: error },
+        );
       }
 
       throw error;

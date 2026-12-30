@@ -10,6 +10,11 @@ export interface TransactionDisplaySummary {
   displayAccountCount: number;
 }
 
+export interface TransactionPosting {
+  accountId: string;
+  amount: string;
+}
+
 interface TransactionProps {
   id: string;
   amount: string;
@@ -21,6 +26,12 @@ interface TransactionProps {
   createdAt: Date;
   updatedAt: Date;
   display?: TransactionDisplaySummary;
+  postings?: readonly TransactionPosting[];
+  reversedAt?: Date;
+  reversedByTransactionId?: string;
+  reversedByOccurredAt?: Date;
+  reversesTransactionId?: string;
+  reversesOccurredAt?: Date;
 }
 
 export class Transaction {
@@ -34,6 +45,12 @@ export class Transaction {
   public readonly createdAt: Date;
   public readonly updatedAt: Date;
   public readonly display?: TransactionDisplaySummary;
+  public readonly postings?: readonly TransactionPosting[];
+  public readonly reversedAt?: Date;
+  public readonly reversedByTransactionId?: string;
+  public readonly reversedByOccurredAt?: Date;
+  public readonly reversesTransactionId?: string;
+  public readonly reversesOccurredAt?: Date;
 
   public constructor(props: TransactionProps) {
     this.id = props.id;
@@ -46,5 +63,11 @@ export class Transaction {
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
     this.display = props.display;
+    this.postings = props.postings;
+    this.reversedAt = props.reversedAt;
+    this.reversedByTransactionId = props.reversedByTransactionId;
+    this.reversedByOccurredAt = props.reversedByOccurredAt;
+    this.reversesTransactionId = props.reversesTransactionId;
+    this.reversesOccurredAt = props.reversesOccurredAt;
   }
 }

@@ -20,6 +20,7 @@ import {
   FindTransactions,
   RefreshSession,
   ResetPassword,
+  ReverseTransaction,
   SendAccountVerification,
   SendPasswordReset,
   SignIn,
@@ -179,6 +180,7 @@ const findOneTransaction = new FindTransaction(transactionRepository);
 const findTransactions = new FindTransactions(transactionRepository);
 const updateTransaction = new UpdateTransaction(transactionRepository);
 const deleteTransaction = new DeleteTransaction(transactionRepository);
+const reverseTransaction = new ReverseTransaction(transactionRepository);
 
 // Version
 const getVersion = () =>
@@ -222,6 +224,7 @@ export const container = {
     findOne: findOneTransaction,
     update: updateTransaction,
     delete: deleteTransaction,
+    reverse: reverseTransaction,
   },
   version: {
     get: getVersion,

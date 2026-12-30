@@ -5,6 +5,7 @@ import { Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
 import { HttpTransactionRepository } from "./implementation";
 import {
+  TransactionAlreadyReversedError,
   TransactionConflictError,
   TransactionLockedError,
   TransactionNotFoundError,
@@ -420,5 +421,48 @@ describe("HttpTransactionRepository", () => {
     const repository = new HttpTransactionRepository(httpClient);
     const promise = repository.delete("txn-123");
     await expect(promise).rejects.toBeInstanceOf(TransactionNotFoundError);
+  });
+
+  it("reverses a transaction through the L5 endpoint", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockResolvedValue({
+      data: { id: "reversal-123" },
+    });
+
+    const repository = new HttpTransactionRepository(httpClient);
+    const result = await repository.reverse({
+      id: "txn-123",
+      occurredAt: "2026-11-22T00:00:00.000Z",
+    });
+
+    expect(result).toEqual({ id: "reversal-123" });
+    expect(httpClient.post).toHaveBeenCalledWith(
+      "/transactions/txn-123/reversal",
+      { occurred_at: "2026-11-22T00:00:00.000Z" },
+    );
+  });
+
+  it("maps a 409 reversal to TransactionAlreadyReversedError", async () => {
+    const httpClient = { post: vi.fn() } as unknown as AxiosInstance;
+    vi.mocked(httpClient.post).mockRejectedValue(
+      new AxiosError(
+        "Request failed with status code 409",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 409,
+          data: { code: "RESOURCE_CONFLICT" },
+        } as AxiosResponse,
+      ),
+    );
+
+    const repository = new HttpTransactionRepository(httpClient);
+    await expect(
+      repository.reverse({
+        id: "txn-123",
+        occurredAt: "2026-11-22T00:00:00.000Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);
   });
 });

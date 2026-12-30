@@ -1,6 +1,8 @@
 import type {
   CreatedTransactionSummary,
   CreateTransactionInput,
+  ReversedTransactionSummary,
+  ReverseTransactionInput,
   TransactionPage,
   TransactionQuery,
   TransactionRepository,
@@ -51,5 +53,11 @@ export class DecoratedTransactionRepository implements TransactionRepository {
 
   public async delete(id: string): Promise<void> {
     return this.inner.delete(id);
+  }
+
+  public async reverse(
+    input: ReverseTransactionInput,
+  ): Promise<ReversedTransactionSummary> {
+    return this.inner.reverse(input);
   }
 }

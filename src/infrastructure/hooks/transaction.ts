@@ -6,6 +6,8 @@ import type {
   FindTransactionRequest,
   FindTransactionResponse,
   FindTransactionsRequest,
+  ReverseTransactionRequest,
+  ReverseTransactionResponse,
   UpdateTransactionRequest,
   UpdateTransactionResponse,
 } from "@/application/use-cases";
@@ -72,6 +74,18 @@ export const useTransactionActions = () => {
           request: DeleteTransactionRequest,
         ): Promise<DeleteTransactionResponse> => {
           return container.transaction.delete.execute(request);
+        },
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: [baseKey] });
+          queryClient.invalidateQueries({ queryKey: [accountBaseKey] });
+        },
+      }),
+    reverseTransaction: () =>
+      mutationOptions({
+        mutationFn: (
+          request: ReverseTransactionRequest,
+        ): Promise<ReverseTransactionResponse> => {
+          return container.transaction.reverse.execute(request);
         },
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: [baseKey] });

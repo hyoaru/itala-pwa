@@ -23,5 +23,18 @@ export function toTransaction(data: FindItem): Transaction {
     occurredAt: new Date(data.occurred_at),
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
+    postings: data.postings?.map((posting) => ({
+      accountId: posting.account_id,
+      amount: String(posting.amount),
+    })),
+    reversedAt: data.reversed_at ? new Date(data.reversed_at) : undefined,
+    reversedByTransactionId: data.reversed_by_transaction_id ?? undefined,
+    reversedByOccurredAt: data.reversed_by_occurred_at
+      ? new Date(data.reversed_by_occurred_at)
+      : undefined,
+    reversesTransactionId: data.reverses_transaction_id ?? undefined,
+    reversesOccurredAt: data.reverses_occurred_at
+      ? new Date(data.reverses_occurred_at)
+      : undefined,
   });
 }

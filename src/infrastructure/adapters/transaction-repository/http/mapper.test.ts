@@ -45,4 +45,54 @@ describe("transaction repository http mapper", () => {
     expect(transactionTypeToServer[TransactionType.Income]).toBe("INCOME");
     expect(transactionTypeToServer[TransactionType.Expense]).toBe("EXPENSE");
   });
+
+  it("maps L4 postings and reversed link fields", () => {
+    const transaction = toTransaction({
+      id: "txn-reversal",
+      amount: "1250.00",
+      type: "INCOME",
+      account_id: "account-1",
+      category_id: "category-1",
+      description: "Weekly groceries",
+      occurred_at: "2026-11-22T00:00:00.000Z",
+      created_at: "2026-11-22T00:00:00.000Z",
+      updated_at: "2026-11-22T00:00:00.000Z",
+      postings: [
+        { account_id: "account-1", amount: "1250.00" },
+        { account_id: "account-2", amount: "-1250.00" },
+      ],
+      reverses_transaction_id: "txn-original",
+      reverses_occurred_at: "2026-11-20T00:00:00.000Z",
+    });
+
+    expect(transaction.postings).toEqual([
+      { accountId: "account-1", amount: "1250.00" },
+      { accountId: "account-2", amount: "-1250.00" },
+    ]);
+    expect(transaction.reversesTransactionId).toBe("txn-original");
+    expect(transaction.reversesOccurredAt).toEqual(
+      new Date("2026-11-20T00:00:00.000Z"),
+    );
+
+    const original = toTransaction({
+      id: "txn-original",
+      amount: "1250.00",
+      type: "EXPENSE",
+      account_id: "account-1",
+      category_id: "category-1",
+      description: "Weekly groceries",
+      occurred_at: "2026-11-20T00:00:00.000Z",
+      created_at: "2026-11-20T00:00:00.000Z",
+      updated_at: "2026-11-20T00:00:00.000Z",
+      reversed_at: "2026-11-22T00:00:00.000Z",
+      reversed_by_transaction_id: "txn-reversal",
+      reversed_by_occurred_at: "2026-11-22T00:00:00.000Z",
+    });
+
+    expect(original.reversedAt).toEqual(new Date("2026-11-22T00:00:00.000Z"));
+    expect(original.reversedByTransactionId).toBe("txn-reversal");
+    expect(original.reversedByOccurredAt).toEqual(
+      new Date("2026-11-22T00:00:00.000Z"),
+    );
+  });
 });

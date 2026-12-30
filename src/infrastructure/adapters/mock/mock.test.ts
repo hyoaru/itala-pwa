@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TransactionAlreadyReversedError } from "@/application/ports/transaction-repository";
 import { MockAccountRepository } from "./account-repository";
 import { MockCategoryRepository } from "./category-repository";
 import { MockIdentityProvider } from "./identity-provider";
@@ -143,5 +144,78 @@ describe("mock adapters", () => {
   it("keeps the category mock working", async () => {
     const categories = new MockCategoryRepository();
     expect((await categories.find()).items).toHaveLength(3);
+  });
+
+  it("reverses a transaction with negated postings, link fields, and 409 on replay", async () => {
+    const transactions = withAccounts();
+    const reversal = await transactions.reverse({
+      id: "mock-txn-groceries",
+      occurredAt: "2026-11-22T00:00:00Z",
+    });
+
+    const original = await transactions.findOne("mock-txn-groceries");
+    expect(original.reversedAt).toBeInstanceOf(Date);
+    expect(original.reversedByTransactionId).toBe(reversal.id);
+    expect(original.reversedByOccurredAt).toEqual(
+      new Date("2026-11-22T00:00:00Z"),
+    );
+
+    const reversalDetail = await transactions.findOne(reversal.id);
+    expect(reversalDetail.reversesTransactionId).toBe("mock-txn-groceries");
+    expect(reversalDetail.reversesOccurredAt).toEqual(
+      new Date("2026-11-20T00:00:00Z"),
+    );
+    expect(reversalDetail.postings).toEqual([
+      { accountId: "mock-cash", amount: "1250.00" },
+      { accountId: "mock-groceries", amount: "-1250.00" },
+    ]);
+    expect(reversalDetail.display?.displayAmount).toBe("1250.00");
+
+    await expect(
+      transactions.reverse({
+        id: "mock-txn-groceries",
+        occurredAt: "2026-11-23T00:00:00Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);
+
+    const page = await transactions.find();
+    expect(page.items.map((item) => item.id)).not.toContain(
+      "mock-txn-groceries",
+    );
+    expect(page.items.map((item) => item.id)).not.toContain(reversal.id);
+  });
+
+  it("serves the guide 18/19 reversed pair detail fixtures and hides them from activity", async () => {
+    const transactions = withAccounts();
+    const original = await transactions.findOne("mock-reversed-groceries");
+    const reversal = await transactions.findOne(
+      "mock-reversed-groceries-reversal",
+    );
+
+    expect(original.reversedAt).toEqual(new Date("2026-11-22T00:00:00Z"));
+    expect(original.reversedByTransactionId).toBe(
+      "mock-reversed-groceries-reversal",
+    );
+    expect(original.reversedByOccurredAt).toEqual(
+      new Date("2026-11-22T00:00:00Z"),
+    );
+    expect(reversal.reversesTransactionId).toBe("mock-reversed-groceries");
+    expect(reversal.reversesOccurredAt).toEqual(
+      new Date("2026-11-20T00:00:00Z"),
+    );
+
+    const page = await transactions.find();
+    expect(page.items.map((item) => item.id)).not.toContain(
+      "mock-reversed-groceries",
+    );
+    expect(page.items.map((item) => item.id)).not.toContain(
+      "mock-reversed-groceries-reversal",
+    );
+    await expect(
+      transactions.reverse({
+        id: "mock-reversed-groceries",
+        occurredAt: "2026-11-23T00:00:00Z",
+      }),
+    ).rejects.toBeInstanceOf(TransactionAlreadyReversedError);
   });
 });

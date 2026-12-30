@@ -42,6 +42,15 @@ export interface CreatedTransactionSummary {
   displayAccountCount: number;
 }
 
+export interface ReverseTransactionInput {
+  id: string;
+  occurredAt: string;
+}
+
+export interface ReversedTransactionSummary {
+  id: string;
+}
+
 export interface TransactionRepository {
   create(input: CreateTransactionInput): Promise<CreatedTransactionSummary>;
   findOne(id: string): Promise<Transaction>;
@@ -56,4 +65,5 @@ export interface TransactionRepository {
     idempotencyKey: string,
   ): Promise<void>;
   delete(id: string): Promise<void>;
+  reverse(input: ReverseTransactionInput): Promise<ReversedTransactionSummary>;
 }

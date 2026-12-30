@@ -1,6 +1,6 @@
 export interface TransactionPostingDTO {
   account_id: string;
-  amount: string;
+  amount: string | number;
 }
 
 export interface CreateRequest {
@@ -29,6 +29,12 @@ export interface FindItem {
   occurred_at: string;
   created_at: string;
   updated_at: string;
+  postings?: TransactionPostingDTO[];
+  reversed_at?: string | null;
+  reversed_by_transaction_id?: string | null;
+  reversed_by_occurred_at?: string | null;
+  reverses_transaction_id?: string | null;
+  reverses_occurred_at?: string | null;
 }
 
 export interface FindOneResponse extends FindItem {}
@@ -53,4 +59,12 @@ export interface UpdateRequest {
   category_id: string;
   description: string;
   occurred_at: string;
+}
+
+export interface ReverseRequest {
+  occurred_at: string;
+}
+
+export interface ReverseResponse {
+  id: string;
 }

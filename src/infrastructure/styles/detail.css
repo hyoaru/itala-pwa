@@ -1,0 +1,214 @@
+/* Detail screen layout from design guides 14, 18 and 19. Component styles live in components.css. */
+.detail-screen {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--phone-width);
+  height: 100%;
+  margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 86px;
+  background: var(--background);
+}
+.detail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.detail-scroll::-webkit-scrollbar {
+  display: none;
+}
+.detail-pad {
+  padding: 11px var(--space-5-5) var(--screen-bottom);
+}
+.detail-greeting {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.screen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.detail-heading {
+  margin-bottom: 13px;
+}
+.detail-heading .page-title {
+  margin: 0;
+  font-size: 26px;
+}
+.icon-button {
+  display: grid;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  background: var(--background);
+  text-decoration: none;
+}
+.icon-button svg {
+  width: 17px;
+  height: 17px;
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.detail-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 15px;
+  padding: 18px 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: center;
+}
+.detail-mark {
+  display: grid;
+  width: 45px;
+  height: 45px;
+  margin-bottom: 9px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--background);
+  font-size: 15px;
+  font-weight: 650;
+}
+.detail-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.detail-date {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.detail-amount {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 29px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.035em;
+}
+.detail-lines {
+  margin: 0;
+  padding: 2px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.detail-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+}
+.detail-line:last-child {
+  border-bottom: 0;
+}
+.detail-line dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+.detail-line dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+.detail-line dd.detail-line__amount {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.015em;
+}
+.detail-line dd.money-in {
+  color: var(--money-in);
+}
+.flow-explanation {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.rev-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 13px;
+  padding: 10px 12px 10px 14px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.rev-notice__copy {
+  min-width: 0;
+}
+.rev-notice__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.rev-notice__text {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.quiet-link {
+  display: inline-flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--line-note);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.quiet-link svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.quiet-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-small);
+}
+.detail-status {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+.detail-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}

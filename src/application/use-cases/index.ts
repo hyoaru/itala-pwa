@@ -22,3 +22,4 @@ export * from "./find-transaction";
 export * from "./find-transactions";
 export * from "./update-transaction";
 export * from "./delete-transaction";
+export * from "./reverse-transaction";

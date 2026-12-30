@@ -1,19 +1,22 @@
 import type {
   CreatedTransactionSummary,
   CreateTransactionInput,
+  ReversedTransactionSummary,
+  ReverseTransactionInput,
   TransactionDisplayKind,
   TransactionPage,
   TransactionQuery,
   TransactionRepository,
 } from "@/application/ports/transaction-repository";
 import {
+  TransactionAlreadyReversedError,
   TransactionConflictError,
   TransactionValidationError,
 } from "@/application/ports/transaction-repository";
 import { TransactionNotFoundError } from "@/application/ports/transaction-repository";
 import { Transaction } from "@/domain/entities";
 import { TransactionType } from "@/domain/value-objects";
-import { mockTransactions } from "./seed";
+import { mockReversedTransactions, mockTransactions } from "./seed";
 
 const toMinor = (value: string): bigint => {
   const [whole, fraction = ""] = value.replace("-", "").split(".");
@@ -24,6 +27,13 @@ const fromMinor = (value: bigint): string => {
   const negative = value < 0n;
   const digits = (negative ? -value : value).toString().padStart(3, "0");
   return `${negative ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+};
+
+const negateAmount = (value: string): string => {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("-")) return trimmed.slice(1);
+  if (trimmed.startsWith("+")) return `-${trimmed.slice(1)}`;
+  return `-${trimmed}`;
 };
 
 const hashRequest = (key: string, input: CreateTransactionInput): string => {
@@ -55,7 +65,7 @@ export class MockTransactionRepository implements TransactionRepository {
       accountId: string,
     ) => Promise<string | undefined> = async () => "asset",
   ) {
-    this.transactions = mockTransactions();
+    this.transactions = [...mockTransactions(), ...mockReversedTransactions()];
     this.idempotency = new Map();
     this.nextId = 1;
     this.resolveAccountType = resolveAccountType;
@@ -138,6 +148,10 @@ export class MockTransactionRepository implements TransactionRepository {
           displayKind: summary.displayKind,
           displayAccountCount: summary.displayAccountCount,
         },
+        postings: input.postings.map((posting) => ({
+          accountId: posting.accountId,
+          amount: posting.amount,
+        })),
       }),
     );
     this.idempotency.set(input.idempotencyKey, { hash, id });
@@ -151,7 +165,12 @@ export class MockTransactionRepository implements TransactionRepository {
   }
 
   public async find(query?: TransactionQuery): Promise<TransactionPage> {
-    let items = this.transactions;
+    let items = this.transactions.filter(
+      (item) =>
+        !item.reversedAt &&
+        !item.reversedByTransactionId &&
+        !item.reversesTransactionId,
+    );
     if (query?.type) {
       items = items.filter((item) => item.type === query.type);
     }
@@ -191,6 +210,91 @@ export class MockTransactionRepository implements TransactionRepository {
   public async delete(id: string): Promise<void> {
     const transaction = await this.findOne(id);
     this.transactions.splice(this.transactions.indexOf(transaction), 1);
+  }
+
+  public async reverse(
+    input: ReverseTransactionInput,
+  ): Promise<ReversedTransactionSummary> {
+    const original = this.transactions.find((item) => item.id === input.id);
+    if (!original) throw new TransactionNotFoundError(input.id);
+    if (
+      original.reversedAt ||
+      original.reversedByTransactionId ||
+      original.reversesTransactionId
+    ) {
+      throw new TransactionAlreadyReversedError();
+    }
+    if (!original.postings || original.postings.length === 0) {
+      throw new TransactionValidationError(
+        "Transaction detail is unavailable for reversal",
+        "postings",
+      );
+    }
+    const occurredAt = new Date(input.occurredAt);
+    if (Number.isNaN(occurredAt.getTime())) {
+      throw new TransactionValidationError(
+        "Use a valid date and time",
+        "occurredAt",
+      );
+    }
+
+    const id = `mock-transaction-${this.nextId++}`;
+    const now = new Date();
+    const displaySource = original.display?.displayAmount ?? original.amount;
+    const negatedDisplay = negateAmount(displaySource);
+    const incoming = Number(negatedDisplay) > 0;
+    const displayAccountId =
+      original.display?.displayAccountId ?? original.accountId;
+    const postingCount =
+      new Set(original.postings.map((posting) => posting.accountId)).size > 2
+        ? new Set(original.postings.map((posting) => posting.accountId)).size
+        : (original.display?.displayAccountCount ?? 2);
+    const reversal = new Transaction({
+      id,
+      amount: negatedDisplay.replace(/^-/, ""),
+      type: incoming ? TransactionType.Income : TransactionType.Expense,
+      accountId: displayAccountId,
+      categoryId: original.categoryId,
+      description: original.description,
+      occurredAt,
+      createdAt: now,
+      updatedAt: now,
+      display: {
+        displayAmount: negatedDisplay,
+        displayAccountId,
+        displayKind: incoming ? "income" : "expense",
+        displayAccountCount: postingCount,
+      },
+      postings: original.postings.map((posting) => ({
+        accountId: posting.accountId,
+        amount: negateAmount(posting.amount),
+      })),
+      reversesTransactionId: original.id,
+      reversesOccurredAt: original.occurredAt,
+    });
+    const reversedOriginal = new Transaction({
+      id: original.id,
+      amount: original.amount,
+      type: original.type,
+      accountId: original.accountId,
+      categoryId: original.categoryId,
+      description: original.description,
+      occurredAt: original.occurredAt,
+      createdAt: original.createdAt,
+      updatedAt: now,
+      display: original.display,
+      postings: original.postings,
+      reversedAt: now,
+      reversedByTransactionId: id,
+      reversedByOccurredAt: occurredAt,
+      reversesTransactionId: original.reversesTransactionId,
+      reversesOccurredAt: original.reversesOccurredAt,
+    });
+
+    const originalIndex = this.transactions.indexOf(original);
+    this.transactions[originalIndex] = reversedOriginal;
+    this.transactions.unshift(reversal);
+    return { id };
   }
 
   private async summarize(

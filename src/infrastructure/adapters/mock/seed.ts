@@ -83,6 +83,10 @@ export const mockTransactions = (): Transaction[] => [
       displayKind: "income",
       displayAccountCount: 2,
     },
+    postings: [
+      { accountId: "mock-salary", amount: "-8000.00" },
+      { accountId: "mock-cash", amount: "8000.00" },
+    ],
   }),
   new Transaction({
     id: "mock-txn-groceries",
@@ -100,6 +104,10 @@ export const mockTransactions = (): Transaction[] => [
       displayKind: "expense",
       displayAccountCount: 2,
     },
+    postings: [
+      { accountId: "mock-cash", amount: "-1250.00" },
+      { accountId: "mock-groceries", amount: "1250.00" },
+    ],
   }),
   new Transaction({
     id: "mock-txn-bus",
@@ -117,6 +125,10 @@ export const mockTransactions = (): Transaction[] => [
       displayKind: "expense",
       displayAccountCount: 2,
     },
+    postings: [
+      { accountId: "mock-cash", amount: "-250.00" },
+      { accountId: "mock-transport", amount: "250.00" },
+    ],
   }),
   new Transaction({
     id: "mock-txn-split",
@@ -134,5 +146,62 @@ export const mockTransactions = (): Transaction[] => [
       displayKind: "split",
       displayAccountCount: 3,
     },
+    postings: [
+      { accountId: "mock-cash", amount: "-850.00" },
+      { accountId: "mock-groceries", amount: "600.00" },
+      { accountId: "mock-transport", amount: "250.00" },
+    ],
+  }),
+];
+
+// Guide-18/19 reversed pair. Backend ticket 09 owns the read projection and
+// back-links; these fixtures keep both Detail states and two-way links local.
+export const mockReversedTransactions = (): Transaction[] => [
+  new Transaction({
+    id: "mock-reversed-groceries",
+    amount: "-1250.00",
+    type: TransactionType.Expense,
+    accountId: "mock-cash",
+    categoryId: "mock-cat-groceries",
+    description: "Weekly groceries",
+    occurredAt: at("2026-11-20T00:00:00Z"),
+    createdAt: at("2026-11-20T00:00:00Z"),
+    updatedAt: at("2026-11-22T00:00:00Z"),
+    display: {
+      displayAmount: "-1250.00",
+      displayAccountId: "mock-cash",
+      displayKind: "expense",
+      displayAccountCount: 2,
+    },
+    postings: [
+      { accountId: "mock-cash", amount: "-1250.00" },
+      { accountId: "mock-groceries", amount: "1250.00" },
+    ],
+    reversedAt: at("2026-11-22T00:00:00Z"),
+    reversedByTransactionId: "mock-reversed-groceries-reversal",
+    reversedByOccurredAt: at("2026-11-22T00:00:00Z"),
+  }),
+  new Transaction({
+    id: "mock-reversed-groceries-reversal",
+    amount: "1250.00",
+    type: TransactionType.Income,
+    accountId: "mock-cash",
+    categoryId: "mock-cat-groceries",
+    description: "Weekly groceries",
+    occurredAt: at("2026-11-22T00:00:00Z"),
+    createdAt: at("2026-11-22T00:00:00Z"),
+    updatedAt: at("2026-11-22T00:00:00Z"),
+    display: {
+      displayAmount: "1250.00",
+      displayAccountId: "mock-cash",
+      displayKind: "income",
+      displayAccountCount: 2,
+    },
+    postings: [
+      { accountId: "mock-cash", amount: "1250.00" },
+      { accountId: "mock-groceries", amount: "-1250.00" },
+    ],
+    reversesTransactionId: "mock-reversed-groceries",
+    reversesOccurredAt: at("2026-11-20T00:00:00Z"),
   }),
 ];

@@ -1,6 +1,8 @@
 import {
   type CreatedTransactionSummary,
   type CreateTransactionInput,
+  type ReversedTransactionSummary,
+  type ReverseTransactionInput,
   type TransactionPage,
   type TransactionQuery,
   type TransactionRepository,
@@ -115,6 +117,23 @@ export class LoggingTransactionRepository implements TransactionRepository {
       logger.info("Transaction deleted", { id });
     } catch (error) {
       this.logFailure("Failed to delete transaction", { id }, error);
+      throw error;
+    }
+  }
+
+  public async reverse(
+    input: ReverseTransactionInput,
+  ): Promise<ReversedTransactionSummary> {
+    try {
+      logger.debug("Reversing transaction", { id: input.id });
+      const result = await this.inner.reverse(input);
+      logger.info("Transaction reversed", {
+        id: input.id,
+        reversalId: result.id,
+      });
+      return result;
+    } catch (error) {
+      this.logFailure("Failed to reverse transaction", { id: input.id }, error);
       throw error;
     }
   }
